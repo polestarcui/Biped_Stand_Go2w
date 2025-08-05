@@ -3,11 +3,11 @@
 
 from isaaclab.utils import configclass
 
-from .rough_env_cfg import ZsibotXGRoughEnvCfg
+from .rough_env_cfg import ZsibotZSL1RoughEnvCfg
 
 
 @configclass
-class ZsibotXGFlatEnvCfg(ZsibotXGRoughEnvCfg):
+class ZsibotZSL1FlatEnvCfg(ZsibotZSL1RoughEnvCfg):
     def __post_init__(self):
         # post init of parent
         super().__post_init__()
@@ -25,5 +25,5 @@ class ZsibotXGFlatEnvCfg(ZsibotXGRoughEnvCfg):
         self.curriculum.terrain_levels = None
 
         # If the weight of rewards is 0, set rewards to None
-        if self.__class__.__name__ == "ZsibotXGFlatEnvCfg":
+        if self.__class__.__name__ == "ZsibotZSL1FlatEnvCfg":
             self.disable_zero_weight_rewards()

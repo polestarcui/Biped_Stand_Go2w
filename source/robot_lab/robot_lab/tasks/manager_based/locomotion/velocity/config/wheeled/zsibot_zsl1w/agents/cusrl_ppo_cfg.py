@@ -7,10 +7,10 @@ from isaaclab.utils import configclass
 
 
 @configclass
-class ZsibotXGRoughTrainerCfg:
-    max_iterations = 50000
+class ZsibotZSL1WRoughTrainerCfg:
+    max_iterations = 20000
     save_interval = 100
-    experiment_name = "zsibot_xg_rough"
+    experiment_name = "zsibot_zsl1w_rough"
     agent_factory = cusrl.ActorCritic.Factory(
         num_steps_per_update=24,
         actor_factory=cusrl.Actor.Factory(
@@ -42,8 +42,8 @@ class ZsibotXGRoughTrainerCfg:
 
 
 @configclass
-class ZsibotXGFlatTrainerCfg(ZsibotXGRoughTrainerCfg):
+class ZsibotZSL1WFlatTrainerCfg(ZsibotZSL1WRoughTrainerCfg):
     def __post_init__(self):
         super().__post_init__()
         self.max_iterations = 5000
-        self.experiment_name = "zsibot_xg_flat"
+        self.experiment_name = "zsibot_zsl1w_flat"

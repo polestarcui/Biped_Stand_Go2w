@@ -8,11 +8,11 @@ from robot_lab.tasks.manager_based.locomotion.velocity.velocity_env_cfg import L
 ##
 # Pre-defined configs
 ##
-from robot_lab.assets.zsibot import ZSIBOT_XG_CFG  # isort: skip
+from robot_lab.assets.zsibot import ZSIBOT_ZSL1_CFG  # isort: skip
 
 
 @configclass
-class ZsibotXGRoughEnvCfg(LocomotionVelocityRoughEnvCfg):
+class ZsibotZSL1RoughEnvCfg(LocomotionVelocityRoughEnvCfg):
     base_link_name = "BASE_LINK"
     foot_link_name = ".*_FOOT_LINK"
     # fmt: off
@@ -28,8 +28,7 @@ class ZsibotXGRoughEnvCfg(LocomotionVelocityRoughEnvCfg):
         # post init of parent
         super().__post_init__()
 
-        # ------------------------------Sence------------------------------
-        self.scene.robot = ZSIBOT_XG_CFG.replace(prim_path="{ENV_REGEX_NS}/Robot")
+        self.scene.robot = ZSIBOT_ZSL1_CFG.replace(prim_path="{ENV_REGEX_NS}/Robot")
         self.scene.height_scanner.prim_path = "{ENV_REGEX_NS}/Robot/" + self.base_link_name
         self.scene.height_scanner_base.prim_path = "{ENV_REGEX_NS}/Robot/" + self.base_link_name
 
@@ -144,7 +143,7 @@ class ZsibotXGRoughEnvCfg(LocomotionVelocityRoughEnvCfg):
         self.rewards.upward.weight = 1.0
 
         # If the weight of rewards is 0, set rewards to None
-        if self.__class__.__name__ == "ZsibotXGRoughEnvCfg":
+        if self.__class__.__name__ == "ZsibotZSL1RoughEnvCfg":
             self.disable_zero_weight_rewards()
 
         # ------------------------------Terminations------------------------------
