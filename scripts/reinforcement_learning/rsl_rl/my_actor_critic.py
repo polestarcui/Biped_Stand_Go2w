@@ -124,7 +124,7 @@ class CNN(nn.Module):
 class Estimator(nn.Module):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.mlp = MLP(256, 32, [64])
+        self.mlp = MLP(hiscfg.obs[1], 32, [64])
         self.cnn = CNN(32)
         encoder_layer = nn.TransformerEncoderLayer(d_model=32, nhead=2)
         self.transformer = nn.TransformerEncoder(encoder_layer, num_layers=2)
@@ -143,7 +143,18 @@ class Estimator(nn.Module):
         obs_start = hiscfg.depth_image[0] * hiscfg.depth_image[1] * hiscfg.depth_image[2] * hiscfg.depth_image[3]
         obs_end = obs_start + (hiscfg.obs[0] - 1) * hiscfg.obs[1]
         d_t = x[:, 0 : depth_image_end].reshape(-1, hiscfg.depth_image[1], hiscfg.depth_image[2], hiscfg.depth_image[3])
-        o_t = x[:, obs_start : obs_end].reshape(-1, 256)
+        # o_t = x[:, obs_start : obs_end].reshape(-1, hiscfg.obs[1])
+        base_lin_vel = x[:, obs_start : obs_start + 3].reshape(-1, 3)
+        base_ang_vel = x[:, obs_start + 3 : obs_start + 6].reshape(-1, 3)
+        projected_gravity = x[:, obs_start + 6 : obs_start + 9].reshape(-1, 3)
+        velocity_commands = x[:, obs_start + 9 : obs_start + 12].reshape(-1, 3)
+        joint_pos = x[:, obs_start + 12 : obs_start + 28].reshape(-1, 16)
+        joint_vel = x[:, obs_start + 28 : obs_start + 44].reshape(-1, 16)
+        actions = x[:, obs_start + 44 : obs_start + 60].reshape(-1, 16)
+        o_t = torch.cat([base_lin_vel, base_ang_vel, projected_gravity, velocity_commands, joint_pos, joint_vel, actions], dim=-1)
+        # print(o_t.shape)
+        # o_t = o_t.reshape(-1, hiscfg.obs[1])
+
         device = next(self.parameters()).device
         o_t = o_t.to(device)
         o_t_mlp = self.mlp(o_t).reshape(num_env, -1, 32)

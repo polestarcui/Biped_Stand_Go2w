@@ -90,7 +90,7 @@ class TopsunRoughEnvCfg(LocomotionVelocityRoughEnvCfg):
             prim_path="{ENV_REGEX_NS}/Robot/" + self.base_link_name + "/front_cam",
             update_period=0.2, # 10Hz
             
-            height=80, width=60, 
+            height=90, width=90, 
             
             data_types=["distance_to_image_plane"], 
             
@@ -132,7 +132,7 @@ class TopsunRoughEnvCfg(LocomotionVelocityRoughEnvCfg):
         self.observations.policy.base_lin_vel = None
         self.observations.policy.height_scan = None
 
-        self.observations.visual_seq.depth_image = ObservationTermCfg(
+        self.observations.history.depth_image = ObservationTermCfg(
             func=mdp_utils.image, # 调用官方函数获取图像
             params={
                 "sensor_cfg": SceneEntityCfg("depth_camera"), # 对应 self.scene.depth_camera
@@ -140,6 +140,7 @@ class TopsunRoughEnvCfg(LocomotionVelocityRoughEnvCfg):
             },
             scale=1.0, 
             clip=(0.0, 10.0), # 裁剪掉太远的数据
+            history_length=3
         )
        
 

@@ -53,7 +53,7 @@ class RolloutStorage:
             batch_size=[num_transitions_per_env, num_envs],
             device=self.device,
         )
-        self.history = torch.zeros(num_transitions_per_env, num_envs, 3 * 90 * 90 + 11 * 256, device=self.device)
+        self.history = torch.zeros(num_transitions_per_env, num_envs, 3 * 90 * 90 + 11 * 60, device=self.device)
         self.rewards = torch.zeros(num_transitions_per_env, num_envs, 1, device=self.device)
         self.actions = torch.zeros(num_transitions_per_env, num_envs, *actions_shape, device=self.device)
         self.dones = torch.zeros(num_transitions_per_env, num_envs, 1, device=self.device).byte()
