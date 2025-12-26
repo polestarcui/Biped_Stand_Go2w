@@ -32,3 +32,7 @@ def phase(env: ManagerBasedRLEnv, cycle_time: float) -> torch.Tensor:
     phase = env.episode_length_buf[:, None] * env.step_dt / cycle_time
     phase_tensor = torch.cat([torch.sin(2 * torch.pi * phase), torch.cos(2 * torch.pi * phase)], dim=-1)
     return phase_tensor
+
+def random_obs(env: ManagerBasedRLEnv, shape: tuple | int) -> torch.Tensor:
+    """Generate random observations for testing purposes."""
+    return torch.randn(env.num_envs, *shape, device=env.device)

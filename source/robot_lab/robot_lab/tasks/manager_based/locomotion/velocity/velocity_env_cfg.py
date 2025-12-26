@@ -133,7 +133,7 @@ class ObservationsCfg:
     """Observation specifications for the MDP."""
 
     @configclass
-    class PolicyCfg(ObsGroup):
+    class  PolicyCfg(ObsGroup):
         """Observations for policy group."""
 
         # observation terms (order preserved)
@@ -186,6 +186,25 @@ class ObservationsCfg:
             noise=Unoise(n_min=-0.1, n_max=0.1),
             clip=(-1.0, 1.0),
             scale=1.0,
+        )
+
+        def __post_init__(self):
+            self.enable_corruption = True
+            self.concatenate_terms = True
+
+    @configclass
+    class HistoryCfg(ObsGroup):
+        """Exteroception observations for policy group."""
+        depth_image = ObsTerm(
+            func=mdp.random_obs,
+            params={"shape": (1, 90, 90)},
+            history_length=3,
+        )
+
+        temporal_proprioceptive_obs = ObsTerm(
+            func=mdp.random_obs,
+            params={"shape": [256]},
+            history_length=11,
         )
 
         def __post_init__(self):
@@ -254,6 +273,7 @@ class ObservationsCfg:
     # observation groups
     policy: PolicyCfg = PolicyCfg()
     critic: CriticCfg = CriticCfg()
+    history: HistoryCfg = HistoryCfg()
 
 
 @configclass

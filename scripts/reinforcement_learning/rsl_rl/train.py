@@ -1,3 +1,5 @@
+
+
 # Copyright (c) 2024-2025 Ziqi Fan
 # SPDX-License-Identifier: Apache-2.0
 
@@ -13,6 +15,19 @@
 import argparse
 import os
 import sys
+
+import rsl_rl.modules as rsl_rl_modules
+from my_actor_critic import ActorCriticPIE
+rsl_rl_modules.ActorCritic = ActorCriticPIE
+
+import rsl_rl.algorithms as rsl_rl_algorithms
+from my_ppo import PPO
+rsl_rl_algorithms.PPO = PPO
+
+import rsl_rl.runners as rsl_rl_runners
+from my_on_policy_runner import OnPolicyRunner
+rsl_rl_runners.OnPolicyRunner = OnPolicyRunner
+
 
 from isaaclab.app import AppLauncher
 
@@ -86,6 +101,7 @@ from isaaclab.envs import (
     ManagerBasedRLEnvCfg,
     multi_agent_to_single_agent,
 )
+
 from isaaclab.utils.dict import print_dict
 from isaaclab.utils.io import dump_yaml
 from isaaclab_rl.rsl_rl import RslRlBaseRunnerCfg, RslRlVecEnvWrapper
@@ -98,6 +114,51 @@ torch.backends.cuda.matmul.allow_tf32 = True
 torch.backends.cudnn.allow_tf32 = True
 torch.backends.cudnn.deterministic = False
 torch.backends.cudnn.benchmark = False
+
+
+import torch
+from tensordict import TensorDict
+
+class RslRlVecEnvWrapperWithExtraHistory(RslRlVecEnvWrapper):
+    def __init__(self, env, history_key="history", extras_key="history", **kwargs):
+        super().__init__(env, **kwargs)
+        self._history_key = history_key
+        self._extras_key = extras_key
+
+    def reset(self):
+        obs_dict, extras = self.env.reset()
+        extras = dict(extras)  # 确保可写
+        if self._history_key in obs_dict:
+            extras[self._extras_key] = obs_dict.pop(self._history_key)
+        return TensorDict(obs_dict, batch_size=[self.num_envs]), extras
+
+    def step(self, actions: torch.Tensor):
+        if self.clip_actions is not None:
+            actions = torch.clamp(actions, -self.clip_actions, self.clip_actions)
+
+        obs_dict, rew, dones, extras = self.env.step(actions)
+        extras = dict(extras)
+
+        # 关键：history 不进入 obs（避免 PPO/RolloutStorage 默认缓存）
+        history = None
+        if self._history_key in obs_dict:
+            history = obs_dict.pop(self._history_key)
+
+        return TensorDict(obs_dict, batch_size=[self.num_envs]), rew, dones, extras, history
+
+    def get_observations(self) -> TensorDict:
+        """Returns the current observations of the environment."""
+        if hasattr(self.unwrapped, "observation_manager"):
+            obs_dict = self.unwrapped.observation_manager.compute()
+        else:
+            obs_dict = self.unwrapped._get_observations()
+
+        history = None
+        if self._history_key in obs_dict:
+            history = obs_dict.pop(self._history_key)
+        
+        obs = TensorDict(obs_dict, batch_size=[self.num_envs])
+        return obs, history
 
 
 @hydra_task_config(args_cli.task, args_cli.agent)
@@ -179,6 +240,7 @@ def main(env_cfg: ManagerBasedRLEnvCfg | DirectRLEnvCfg | DirectMARLEnvCfg, agen
 
     # wrap around environment for rsl-rl
     env = RslRlVecEnvWrapper(env, clip_actions=agent_cfg.clip_actions)
+    env = RslRlVecEnvWrapperWithExtraHistory(env, clip_actions=agent_cfg.clip_actions)
 
     # create runner from rsl-rl
     if agent_cfg.class_name == "OnPolicyRunner":
