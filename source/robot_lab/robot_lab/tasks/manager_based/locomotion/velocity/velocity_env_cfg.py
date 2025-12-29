@@ -41,7 +41,30 @@ from isaaclab.terrains.config.rough import ROUGH_TERRAINS_CFG  # isort: skip
 # Scene definition
 ##
 
+def my_pinhole_pattern(cfg, device):
+    """自定义的针孔相机射线生成器"""
+ 
+    focal_length = cfg.focal_length
+    horiz_aperture = cfg.horizontal_aperture
+    width = cfg.width
+    height = cfg.height
 
+    f_px = (focal_length / horiz_aperture) * width
+    u = torch.arange(0, width, device=device, dtype=torch.float32) - (width / 2.0)
+    v = torch.arange(0, height, device=device, dtype=torch.float32) - (height / 2.0)
+    v_grid, u_grid = torch.meshgrid(v, u, indexing='ij') 
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          
+    x = torch.full_like(u_grid, f_px)
+    y = -u_grid 
+    z = -v_grid 
+    
+    directions = torch.stack([x, y, z], dim=-1).reshape(-1, 3)
+    
+    directions = directions / torch.norm(directions, dim=-1, keepdim=True)
+    
+    starts = torch.zeros_like(directions)
+    
+    return starts, directions
 @configclass
 class MySceneCfg(InteractiveSceneCfg):
     """Configuration for the terrain scene with a legged robot."""
@@ -101,8 +124,8 @@ class MySceneCfg(InteractiveSceneCfg):
                 
                 focal_length=24.0, 
                 horizontal_aperture=20.955, 
-                height=80, 
-                width=60,
+                height=90, 
+                width=90,
             ),
             max_distance=3.0,
             attach_yaw_only=False,
