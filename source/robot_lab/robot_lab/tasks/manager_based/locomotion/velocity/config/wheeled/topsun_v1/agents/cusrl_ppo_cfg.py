@@ -8,10 +8,10 @@ from cusrl.environment.isaaclab import TrainerCfg
 
 
 @dataclass
-class UnitreeGo2WRoughTrainerCfg(TrainerCfg):
+class TopsunV1RoughTrainerCfg(TrainerCfg):
     max_iterations = 20000
     save_interval = 100
-    experiment_name = "unitree_go2w_rough"
+    experiment_name = "topsun_v1_rough"
     agent_factory = cusrl.ActorCritic.Factory(
         num_steps_per_update=24,
         actor_factory=cusrl.Actor.Factory(
@@ -47,6 +47,6 @@ class UnitreeGo2WRoughTrainerCfg(TrainerCfg):
 
 
 @dataclass
-class UnitreeGo2WFlatTrainerCfg(UnitreeGo2WRoughTrainerCfg):
+class TopsunV1FlatTrainerCfg(TopsunV1RoughTrainerCfg):
     max_iterations = 5000
-    experiment_name = "unitree_go2w_flat"
+    experiment_name = "topsun_v1_flat"

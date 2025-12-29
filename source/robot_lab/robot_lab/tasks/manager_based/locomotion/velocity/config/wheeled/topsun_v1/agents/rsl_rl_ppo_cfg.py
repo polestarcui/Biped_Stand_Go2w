@@ -9,18 +9,15 @@ from isaaclab_rl.rsl_rl import (
 
 
 @configclass
-class TopsunRoughPPORunnerCfg(RslRlOnPolicyRunnerCfg):
+class TopsunV1RoughPPORunnerCfg(RslRlOnPolicyRunnerCfg):
     num_steps_per_env = 24
     max_iterations = 20000
     save_interval = 100
-    # 修改实验名称，方便在 Tensorboard/Logs 里区分
-    experiment_name = "topsun_rough"
-
+    experiment_name = "topsun_v1_rough"
     policy = RslRlPpoActorCriticCfg(
         init_noise_std=1.0,
         actor_obs_normalization=False,
         critic_obs_normalization=False,
-        # 网络结构保持默认 [512, 256, 128] 通常足够
         actor_hidden_dims=[512, 256, 128],
         critic_hidden_dims=[512, 256, 128],
         activation="elu",
@@ -42,10 +39,9 @@ class TopsunRoughPPORunnerCfg(RslRlOnPolicyRunnerCfg):
 
 
 @configclass
-class TopsunFlatPPORunnerCfg(TopsunRoughPPORunnerCfg):
+class TopsunV1FlatPPORunnerCfg(TopsunV1RoughPPORunnerCfg):
     def __post_init__(self):
         super().__post_init__()
 
-        # 平地训练通常不需要那么多次迭代，5000次差不多就能看到很好的效果
         self.max_iterations = 5000
-        self.experiment_name = "topsun_flat"
+        self.experiment_name = "topsun_v1_flat"

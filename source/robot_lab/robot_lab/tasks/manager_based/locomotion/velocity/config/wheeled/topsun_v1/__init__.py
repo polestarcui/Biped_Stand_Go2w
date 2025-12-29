@@ -3,42 +3,30 @@
 
 import gymnasium as gym
 
-import robot_lab.tasks.manager_based.locomotion.velocity.config.wheeled.topsun_v1.agents as agents
-
-# 引入配置类
-from robot_lab.tasks.manager_based.locomotion.velocity.config.wheeled.topsun_v1.flat_env_cfg import (
-    TopsunFlatEnvCfg,
-)
-from robot_lab.tasks.manager_based.locomotion.velocity.config.wheeled.topsun_v1.rough_env_cfg import (
-    TopsunRoughEnvCfg,
-)
+from . import agents
 
 ##
 # Register Gym environments.
 ##
 
-# 1. 注册平地环境 (Flat) - 调试首选
 gym.register(
-    id="RobotLab-Isaac-Velocity-Flat-Topsun-v0",
+    id="RobotLab-Isaac-Velocity-Flat-Topsun-V1-v0",
     entry_point="isaaclab.envs:ManagerBasedRLEnv",
     disable_env_checker=True,
     kwargs={
-        # 你的平地环境配置类
-        "env_cfg_entry_point": f"{__name__}.flat_env_cfg:TopsunFlatEnvCfg",
-        # 你的平地 PPO 配置类
-        "rsl_rl_cfg_entry_point": f"{agents.__name__}.rsl_rl_ppo_cfg:TopsunFlatPPORunnerCfg",
+        "env_cfg_entry_point": f"{__name__}.flat_env_cfg:TopsunV1FlatEnvCfg",
+        "rsl_rl_cfg_entry_point": f"{agents.__name__}.rsl_rl_ppo_cfg:TopsunV1FlatPPORunnerCfg",
+        "cusrl_cfg_entry_point": f"{agents.__name__}.cusrl_ppo_cfg:TopsunV1FlatTrainerCfg",
     },
 )
 
-# 2. 注册崎岖地形环境 (Rough) - 进阶训练
 gym.register(
-    id="RobotLab-Isaac-Velocity-Rough-Topsun-v0",
+    id="RobotLab-Isaac-Velocity-Rough-Topsun-V1-v0",
     entry_point="isaaclab.envs:ManagerBasedRLEnv",
     disable_env_checker=True,
     kwargs={
-        # 你的崎岖环境配置类 (注意文件名是 env_cfg)
-        "env_cfg_entry_point": f"{__name__}.rough_env_cfg:TopsunRoughEnvCfg",
-        # 你的崎岖 PPO 配置类
-        "rsl_rl_cfg_entry_point": f"{agents.__name__}.rsl_rl_ppo_cfg:TopsunRoughPPORunnerCfg",
+        "env_cfg_entry_point": f"{__name__}.rough_env_cfg:TopsunV1RoughEnvCfg",
+        "rsl_rl_cfg_entry_point": f"{agents.__name__}.rsl_rl_ppo_cfg:TopsunV1RoughPPORunnerCfg",
+        "cusrl_cfg_entry_point": f"{agents.__name__}.cusrl_ppo_cfg:TopsunV1RoughTrainerCfg",
     },
 )
