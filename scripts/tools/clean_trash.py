@@ -38,7 +38,9 @@ def clean_trash(folder_path):
 
     # If there are folders that meet the conditions, prompt and delete
     if folders_to_delete:
-        print("The following folders contain `events.out.*` and meet the deletion conditions, they will be deleted:")
+        print(
+            "The following folders contain `events.out.*` and meet the deletion conditions, they will be deleted:"
+        )
         for folder in folders_to_delete:
             print(f"  - {folder}")
 

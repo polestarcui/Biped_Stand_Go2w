@@ -32,7 +32,10 @@ class MagicLabBotGen1FlatEnvCfg(MagicLabBotGen1RoughEnvCfg):
         # self.rewards.feet_air_time_biped.weight = 0.75
         # self.rewards.feet_air_time_biped.params["threshold"] = 0.4
         self.rewards.joint_torques_l2.weight = -2.0e-6
-        self.rewards.joint_torques_l2.params["asset_cfg"].joint_names = [".*_HIP_.*", ".*_KNEE_.*"]
+        self.rewards.joint_torques_l2.params["asset_cfg"].joint_names = [
+            ".*_HIP_.*",
+            ".*_KNEE_.*",
+        ]
 
         # If the weight of rewards is 0, set rewards to None
         if self.__class__.__name__ == "MagicLabBotGen1FlatEnvCfg":

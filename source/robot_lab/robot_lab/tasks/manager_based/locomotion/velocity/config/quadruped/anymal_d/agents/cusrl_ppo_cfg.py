@@ -18,13 +18,17 @@ class AnymalDRoughTrainerCfg(TrainerCfg):
         num_steps_per_update=24,
         actor_factory=cusrl.Actor.Factory(
             backbone_factory=cusrl.Mlp.Factory(
-                hidden_dims=[512, 256, 128], activation_fn="ELU", ends_with_activation=True
+                hidden_dims=[512, 256, 128],
+                activation_fn="ELU",
+                ends_with_activation=True,
             ),
             distribution_factory=cusrl.NormalDist.Factory(),
         ),
         critic_factory=cusrl.Value.Factory(
             backbone_factory=cusrl.Mlp.Factory(
-                hidden_dims=[512, 256, 128], activation_fn="ELU", ends_with_activation=True
+                hidden_dims=[512, 256, 128],
+                activation_fn="ELU",
+                ends_with_activation=True,
             ),
         ),
         optimizer_factory=cusrl.OptimizerFactory("AdamW", defaults={"lr": 1.0e-3}),
@@ -59,7 +63,9 @@ def get_environment_mirrors(environment):
 
     def get_augmented_action(action):
         batch_size = action.size(0)
-        augmented_action = anymal.compute_symmetric_states(environment, actions=action)[1]
+        augmented_action = anymal.compute_symmetric_states(environment, actions=action)[
+            1
+        ]
         return augmented_action[batch_size:]
 
     return {
@@ -77,13 +83,17 @@ class AnymalDRoughTrainerCfgWithSymmetryAugmentation(AnymalDRoughTrainerCfg):
         num_steps_per_update=24,
         actor_factory=cusrl.Actor.Factory(
             backbone_factory=cusrl.Mlp.Factory(
-                hidden_dims=[512, 256, 128], activation_fn="ELU", ends_with_activation=True
+                hidden_dims=[512, 256, 128],
+                activation_fn="ELU",
+                ends_with_activation=True,
             ),
             distribution_factory=cusrl.NormalDist.Factory(),
         ),
         critic_factory=cusrl.Value.Factory(
             backbone_factory=cusrl.Mlp.Factory(
-                hidden_dims=[512, 256, 128], activation_fn="ELU", ends_with_activation=True
+                hidden_dims=[512, 256, 128],
+                activation_fn="ELU",
+                ends_with_activation=True,
             ),
         ),
         optimizer_factory=cusrl.OptimizerFactory("AdamW", defaults={"lr": 1.0e-3}),
@@ -106,6 +116,8 @@ class AnymalDRoughTrainerCfgWithSymmetryAugmentation(AnymalDRoughTrainerCfg):
 
 
 @dataclass
-class AnymalDFlatTrainerCfgWithSymmetryAugmentation(AnymalDRoughTrainerCfgWithSymmetryAugmentation):
+class AnymalDFlatTrainerCfgWithSymmetryAugmentation(
+    AnymalDRoughTrainerCfgWithSymmetryAugmentation
+):
     max_iterations = 1500
     experiment_name = "anymal_d_flat"

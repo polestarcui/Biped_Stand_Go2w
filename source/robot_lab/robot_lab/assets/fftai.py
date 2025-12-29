@@ -38,10 +38,14 @@ FFTAI_GR1T1_CFG = ArticulationCfg(
             max_depenetration_velocity=1.0,
         ),
         articulation_props=sim_utils.ArticulationRootPropertiesCfg(
-            enabled_self_collisions=False, solver_position_iteration_count=4, solver_velocity_iteration_count=4
+            enabled_self_collisions=False,
+            solver_position_iteration_count=4,
+            solver_velocity_iteration_count=4,
         ),
         joint_drive=sim_utils.UrdfConverterCfg.JointDriveCfg(
-            gains=sim_utils.UrdfConverterCfg.JointDriveCfg.PDGainsCfg(stiffness=0, damping=0)
+            gains=sim_utils.UrdfConverterCfg.JointDriveCfg.PDGainsCfg(
+                stiffness=0, damping=0
+            )
         ),
     ),
     init_state=ArticulationCfg.InitialStateCfg(
@@ -141,9 +145,7 @@ FFTAI_GR1T1_CFG = ArticulationCfg(
 
 
 FFTAI_GR1T1_LOWER_LIMB_CFG = FFTAI_GR1T1_CFG.copy()
-FFTAI_GR1T1_LOWER_LIMB_CFG.spawn.asset_path = (
-    f"{ISAACLAB_ASSETS_DATA_DIR}/Robots/fftai/gr1t1_description/urdf/GR1T1_lower_limb.urdf"
-)
+FFTAI_GR1T1_LOWER_LIMB_CFG.spawn.asset_path = f"{ISAACLAB_ASSETS_DATA_DIR}/Robots/fftai/gr1t1_description/urdf/GR1T1_lower_limb.urdf"
 FFTAI_GR1T1_LOWER_LIMB_CFG.actuators = (
     {
         "actuators": ImplicitActuatorCfg(
@@ -169,12 +171,12 @@ FFTAI_GR1T1_LOWER_LIMB_CFG.actuators = (
 
 
 FFTAI_GR1T2_CFG = FFTAI_GR1T1_CFG.copy()
-FFTAI_GR1T2_CFG.spawn.asset_path = f"{ISAACLAB_ASSETS_DATA_DIR}/Robots/fftai/gr1t2_description/urdf/GR1T2.urdf"
+FFTAI_GR1T2_CFG.spawn.asset_path = (
+    f"{ISAACLAB_ASSETS_DATA_DIR}/Robots/fftai/gr1t2_description/urdf/GR1T2.urdf"
+)
 """Configuration for the FFTAI GR1T1 Humanoid robot."""
 
 
 FFTAI_GR1T2_LOWER_LIMB_CFG = FFTAI_GR1T1_LOWER_LIMB_CFG.copy()
-FFTAI_GR1T2_LOWER_LIMB_CFG.spawn.asset_path = (
-    f"{ISAACLAB_ASSETS_DATA_DIR}/Robots/fftai/gr1t2_description/urdf/GR1T2_lower_limb.urdf"
-)
+FFTAI_GR1T2_LOWER_LIMB_CFG.spawn.asset_path = f"{ISAACLAB_ASSETS_DATA_DIR}/Robots/fftai/gr1t2_description/urdf/GR1T2_lower_limb.urdf"
 """Configuration for the FFTAI GR1T2 Humanoid robot with fixed upper limb."""

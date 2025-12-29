@@ -12,7 +12,9 @@ if TYPE_CHECKING:
     from isaaclab.envs import ManagerBasedEnv
 
 
-def _get_terrain_column_range(terrain_cfg, terrain_name: str, device) -> tuple[int, int] | None:
+def _get_terrain_column_range(
+    terrain_cfg, terrain_name: str, device
+) -> tuple[int, int] | None:
     """Helper function to calculate column range for a terrain type.
 
     Args:
@@ -27,13 +29,19 @@ def _get_terrain_column_range(terrain_cfg, terrain_name: str, device) -> tuple[i
         return None
 
     sub_terrain_names = list(terrain_cfg.sub_terrains.keys())
-    proportions = torch.tensor([sub_cfg.proportion for sub_cfg in terrain_cfg.sub_terrains.values()], device=device)
+    proportions = torch.tensor(
+        [sub_cfg.proportion for sub_cfg in terrain_cfg.sub_terrains.values()],
+        device=device,
+    )
     proportions = proportions / proportions.sum()
     cumsum_props = torch.cumsum(proportions, dim=0)
 
     terrain_idx = sub_terrain_names.index(terrain_name)
     # Use round() instead of int() to properly allocate columns
-    col_start = round((0.0 if terrain_idx == 0 else cumsum_props[terrain_idx - 1].item()) * terrain_cfg.num_cols)
+    col_start = round(
+        (0.0 if terrain_idx == 0 else cumsum_props[terrain_idx - 1].item())
+        * terrain_cfg.num_cols
+    )
     col_end = round(cumsum_props[terrain_idx].item() * terrain_cfg.num_cols)
 
     return (col_start, col_end)
@@ -69,7 +77,9 @@ def is_env_assigned_to_terrain(env: ManagerBasedEnv, terrain_name: str) -> torch
     return (terrain.terrain_types >= col_start) & (terrain.terrain_types < col_end)
 
 
-def is_robot_on_terrain(env: ManagerBasedEnv, terrain_name: str, asset_name: str = "robot") -> torch.Tensor:
+def is_robot_on_terrain(
+    env: ManagerBasedEnv, terrain_name: str, asset_name: str = "robot"
+) -> torch.Tensor:
     """Check which robots are currently standing on the specified terrain type.
 
     This function calculates which terrain grid cell each robot is on based on its world position,
@@ -110,10 +120,14 @@ def is_robot_on_terrain(env: ManagerBasedEnv, terrain_name: str, asset_name: str
     # We need to find the closest terrain origin for each robot
 
     # Reshape terrain_origins for distance calculation
-    terrain_origins_2d = terrain_origins[:, :, :2].reshape(num_rows * num_cols, 2)  # [num_rows*num_cols, 2]
+    terrain_origins_2d = terrain_origins[:, :, :2].reshape(
+        num_rows * num_cols, 2
+    )  # [num_rows*num_cols, 2]
 
     # Calculate distances from each robot to all terrain origins
-    distances = torch.cdist(robot_pos_w, terrain_origins_2d)  # [num_envs, num_rows*num_cols]
+    distances = torch.cdist(
+        robot_pos_w, terrain_origins_2d
+    )  # [num_envs, num_rows*num_cols]
 
     # Find the closest terrain origin for each robot
     closest_flat_idx = torch.argmin(distances, dim=1)  # [num_envs]

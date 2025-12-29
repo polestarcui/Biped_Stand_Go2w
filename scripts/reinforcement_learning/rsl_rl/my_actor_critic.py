@@ -28,8 +28,8 @@ class ResNet18Encoder32(nn.Module):
         self.stem = nn.Sequential(*list(m.children())[:-1])  # 输出 (B,512,1,1)
 
         self.head = nn.Sequential(
-            nn.Flatten(),                 # (B,512)
-            nn.Linear(512, 32),           # (B,32)
+            nn.Flatten(),  # (B,512)
+            nn.Linear(512, 32),  # (B,32)
         )
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
@@ -39,65 +39,78 @@ class ResNet18Encoder32(nn.Module):
         exit(0)
         device = next(self.parameters()).device
         for i in range(0, B, self.chunk):
-            xi = x[i:i+self.chunk]
+            xi = x[i : i + self.chunk]
             print(xi.shape)
             xi = xi.to(device)
-            fi = self.stem(xi)          # e.g. (b,512,1,1)
-            zi = self.head(fi)          # e.g. (b,32)
+            fi = self.stem(xi)  # e.g. (b,512,1,1)
+            zi = self.head(fi)  # e.g. (b,32)
             outs.append(zi)
         print("cat")
         return torch.cat(outs, dim=0)
+
 
 class ResNet5(nn.Module):
     """
     5 conv total (只统计 BasicBlock 里的 2 conv/块):
       stem conv (1) + layer1 block(2) + layer2 block(2) = 5
     """
+
     def __init__(self, in_channels: int = 3, base_channels: int = 8, out_dim: int = 32):
         super().__init__()
         self.chunk = 4096
 
         # stem: 1 个 conv
-        self.conv1 = nn.Conv2d(in_channels, base_channels, kernel_size=3, stride=2, padding=1, bias=False)
+        self.conv1 = nn.Conv2d(
+            in_channels, base_channels, kernel_size=3, stride=2, padding=1, bias=False
+        )
         self.bn1 = nn.BatchNorm2d(base_channels)
         self.relu = nn.ReLU(inplace=True)
 
         # torchvision BasicBlock: expansion = 1
         # layer1: 1 个 block -> 2 个 conv
-        self.layer1 = BasicBlock(inplanes=base_channels, planes=base_channels, stride=1, downsample=None)
+        self.layer1 = BasicBlock(
+            inplanes=base_channels, planes=base_channels, stride=1, downsample=None
+        )
 
         # layer2: 1 个 block -> 2 个 conv (stride=2 需要 downsample)
         downsample = nn.Sequential(
-            nn.Conv2d(base_channels, base_channels * 2, kernel_size=1, stride=2, bias=False),
+            nn.Conv2d(
+                base_channels, base_channels * 2, kernel_size=1, stride=2, bias=False
+            ),
             nn.BatchNorm2d(base_channels * 2),
         )
-        self.layer2 = BasicBlock(inplanes=base_channels, planes=base_channels * 2, stride=2, downsample=downsample)
+        self.layer2 = BasicBlock(
+            inplanes=base_channels,
+            planes=base_channels * 2,
+            stride=2,
+            downsample=downsample,
+        )
 
         self.pool = nn.AdaptiveAvgPool2d((1, 1))
         self.fc = nn.Linear(base_channels * 2, out_dim)
 
     def forward(self, x):
-        
+
         B = x.shape[0]
         device = next(self.parameters()).device
         return torch.randn(x.shape[0], 32, device=device)
-        #x = x.to(device)
+        # x = x.to(device)
         x = self.relu(self.bn1(self.conv1(x)))  # (N, base, H/2, W/2)
-        x = self.layer1(x)                      # (N, base, H/2, W/2)
-        x = self.layer2(x)                      # (N, 2*base, H/4, W/4)
-        x = self.pool(x).flatten(1)             # (N, 2*base)
+        x = self.layer1(x)  # (N, base, H/2, W/2)
+        x = self.layer2(x)  # (N, 2*base, H/4, W/4)
+        x = self.pool(x).flatten(1)  # (N, 2*base)
         x = self.fc(x)
         return x
         outs = []
-        
+
         for i in range(0, B, self.chunk):
-            xi = x[i:i+self.chunk]
+            xi = x[i : i + self.chunk]
             xi = xi.to(device)
             xi = self.relu(self.bn1(self.conv1(xi)))  # (N, base, H/2, W/2)
-            xi = self.layer1(xi)                      # (N, base, H/2, W/2)
-            xi = self.layer2(xi)                      # (N, 2*base, H/4, W/4)
-            xi = self.pool(xi).flatten(1)             # (N, 2*base)
-            xi = self.fc(xi)                          # (N, out_dim)         # e.g. (b,32)
+            xi = self.layer1(xi)  # (N, base, H/2, W/2)
+            xi = self.layer2(xi)  # (N, 2*base, H/4, W/4)
+            xi = self.pool(xi).flatten(1)  # (N, 2*base)
+            xi = self.fc(xi)  # (N, out_dim)         # e.g. (b,32)
             outs.append(xi)
         return torch.cat(outs, dim=0)
 
@@ -106,8 +119,8 @@ class CNN(nn.Module):
     def __init__(self, out_dim: int = 32):
         super().__init__()
         self.conv1 = nn.Conv2d(1, 16, kernel_size=3, stride=2, padding=1)  # H/2
-        self.conv2 = nn.Conv2d(16, 32, kernel_size=3, stride=2, padding=1) # H/4
-        self.conv3 = nn.Conv2d(32, 64, kernel_size=3, stride=2, padding=1) # H/8
+        self.conv2 = nn.Conv2d(16, 32, kernel_size=3, stride=2, padding=1)  # H/4
+        self.conv3 = nn.Conv2d(32, 64, kernel_size=3, stride=2, padding=1)  # H/8
         self.pool = nn.AdaptiveAvgPool2d((1, 1))
         self.fc = nn.Linear(64, out_dim)
 
@@ -116,8 +129,8 @@ class CNN(nn.Module):
         x = F.relu(self.conv1(x))
         x = F.relu(self.conv2(x))
         x = F.relu(self.conv3(x))
-        x = self.pool(x).flatten(1)   # (N,64)
-        x = self.fc(x)                # (N,out_dim)
+        x = self.pool(x).flatten(1)  # (N,64)
+        x = self.fc(x)  # (N,out_dim)
         return x
 
 
@@ -136,13 +149,24 @@ class Estimator(nn.Module):
         self.mlp_zt = MLP(16, 16, [32])
         self.mlp_ztm = MLP(16, 16, [32])
 
-
     def forward(self, x):
         num_env = x.shape[0]
-        depth_image_end = (hiscfg.depth_image[0] - 1) * hiscfg.depth_image[1] * hiscfg.depth_image[2] * hiscfg.depth_image[3]
-        obs_start = hiscfg.depth_image[0] * hiscfg.depth_image[1] * hiscfg.depth_image[2] * hiscfg.depth_image[3]
+        depth_image_end = (
+            (hiscfg.depth_image[0] - 1)
+            * hiscfg.depth_image[1]
+            * hiscfg.depth_image[2]
+            * hiscfg.depth_image[3]
+        )
+        obs_start = (
+            hiscfg.depth_image[0]
+            * hiscfg.depth_image[1]
+            * hiscfg.depth_image[2]
+            * hiscfg.depth_image[3]
+        )
         obs_end = obs_start + (hiscfg.obs[0] - 1) * hiscfg.obs[1]
-        d_t = x[:, 0 : depth_image_end].reshape(-1, hiscfg.depth_image[1], hiscfg.depth_image[2], hiscfg.depth_image[3])
+        d_t = x[:, 0:depth_image_end].reshape(
+            -1, hiscfg.depth_image[1], hiscfg.depth_image[2], hiscfg.depth_image[3]
+        )
         # o_t = x[:, obs_start : obs_end].reshape(-1, hiscfg.obs[1])
         base_lin_vel = x[:, obs_start : obs_start + 3].reshape(-1, 3)
         base_ang_vel = x[:, obs_start + 3 : obs_start + 6].reshape(-1, 3)
@@ -151,7 +175,18 @@ class Estimator(nn.Module):
         joint_pos = x[:, obs_start + 12 : obs_start + 28].reshape(-1, 16)
         joint_vel = x[:, obs_start + 28 : obs_start + 44].reshape(-1, 16)
         actions = x[:, obs_start + 44 : obs_start + 60].reshape(-1, 16)
-        o_t = torch.cat([base_lin_vel, base_ang_vel, projected_gravity, velocity_commands, joint_pos, joint_vel, actions], dim=-1)
+        o_t = torch.cat(
+            [
+                base_lin_vel,
+                base_ang_vel,
+                projected_gravity,
+                velocity_commands,
+                joint_pos,
+                joint_vel,
+                actions,
+            ],
+            dim=-1,
+        )
         # print(o_t.shape)
         # o_t = o_t.reshape(-1, hiscfg.obs[1])
 
@@ -191,20 +226,27 @@ class ActorCriticPIE(nn.Module):
     ) -> None:
         if kwargs:
             print(
-                "ActorCritic.__init__ got unexpected arguments, which will be ignored: " + str([key for key in kwargs])
+                "ActorCritic.__init__ got unexpected arguments, which will be ignored: "
+                + str([key for key in kwargs])
             )
         super().__init__()
-        print("Using My ActorCritic Network +++++++++++++++++++++++++++++++++++++++++++++++++++")
+        print(
+            "Using My ActorCritic Network +++++++++++++++++++++++++++++++++++++++++++++++++++"
+        )
 
         # Get the observation dimensions
         self.obs_groups = obs_groups
         num_actor_obs = 0
         for obs_group in obs_groups["policy"]:
-            assert len(obs[obs_group].shape) == 2, "The ActorCritic module only supports 1D observations."
+            assert (
+                len(obs[obs_group].shape) == 2
+            ), "The ActorCritic module only supports 1D observations."
             num_actor_obs += obs[obs_group].shape[-1]
         num_critic_obs = 0
         for obs_group in obs_groups["critic"]:
-            assert len(obs[obs_group].shape) == 2, "The ActorCritic module only supports 1D observations."
+            assert (
+                len(obs[obs_group].shape) == 2
+            ), "The ActorCritic module only supports 1D observations."
             num_critic_obs += obs[obs_group].shape[-1]
 
         # 增加estimator的估计维度
@@ -213,7 +255,9 @@ class ActorCriticPIE(nn.Module):
 
         # Actor
         if self.state_dependent_std:
-            self.actor = MLP(num_actor_obs, [2, num_actions], actor_hidden_dims, activation)
+            self.actor = MLP(
+                num_actor_obs, [2, num_actions], actor_hidden_dims, activation
+            )
         else:
             self.actor = MLP(num_actor_obs, num_actions, actor_hidden_dims, activation)
         print(f"Actor MLP: {self.actor}")
@@ -244,20 +288,29 @@ class ActorCriticPIE(nn.Module):
         if self.state_dependent_std:
             torch.nn.init.zeros_(self.actor[-2].weight[num_actions:])
             if self.noise_std_type == "scalar":
-                torch.nn.init.constant_(self.actor[-2].bias[num_actions:], init_noise_std)
+                torch.nn.init.constant_(
+                    self.actor[-2].bias[num_actions:], init_noise_std
+                )
             elif self.noise_std_type == "log":
                 torch.nn.init.constant_(
-                    self.actor[-2].bias[num_actions:], torch.log(torch.tensor(init_noise_std + 1e-7))
+                    self.actor[-2].bias[num_actions:],
+                    torch.log(torch.tensor(init_noise_std + 1e-7)),
                 )
             else:
-                raise ValueError(f"Unknown standard deviation type: {self.noise_std_type}. Should be 'scalar' or 'log'")
+                raise ValueError(
+                    f"Unknown standard deviation type: {self.noise_std_type}. Should be 'scalar' or 'log'"
+                )
         else:
             if self.noise_std_type == "scalar":
                 self.std = nn.Parameter(init_noise_std * torch.ones(num_actions))
             elif self.noise_std_type == "log":
-                self.log_std = nn.Parameter(torch.log(init_noise_std * torch.ones(num_actions)))
+                self.log_std = nn.Parameter(
+                    torch.log(init_noise_std * torch.ones(num_actions))
+                )
             else:
-                raise ValueError(f"Unknown standard deviation type: {self.noise_std_type}. Should be 'scalar' or 'log'")
+                raise ValueError(
+                    f"Unknown standard deviation type: {self.noise_std_type}. Should be 'scalar' or 'log'"
+                )
 
         # Action distribution
         # Note: Populated in update_distribution
@@ -294,7 +347,9 @@ class ActorCriticPIE(nn.Module):
                 mean, log_std = torch.unbind(mean_and_std, dim=-2)
                 std = torch.exp(log_std)
             else:
-                raise ValueError(f"Unknown standard deviation type: {self.noise_std_type}. Should be 'scalar' or 'log'")
+                raise ValueError(
+                    f"Unknown standard deviation type: {self.noise_std_type}. Should be 'scalar' or 'log'"
+                )
         else:
             # Compute mean
             mean = self.actor(obs)
@@ -304,11 +359,15 @@ class ActorCriticPIE(nn.Module):
             elif self.noise_std_type == "log":
                 std = torch.exp(self.log_std).expand_as(mean)
             else:
-                raise ValueError(f"Unknown standard deviation type: {self.noise_std_type}. Should be 'scalar' or 'log'")
+                raise ValueError(
+                    f"Unknown standard deviation type: {self.noise_std_type}. Should be 'scalar' or 'log'"
+                )
         # Create distribution
         self.distribution = Normal(mean, std)
 
-    def act(self, obs: TensorDict, history: torch.Tensor = None, **kwargs: dict[str, Any]) -> torch.Tensor:
+    def act(
+        self, obs: TensorDict, history: torch.Tensor = None, **kwargs: dict[str, Any]
+    ) -> torch.Tensor:
         vt, ht, zt, ztm, ot, mt = self.estimator(history)
         obs = self.get_actor_obs(obs)
         obs = torch.cat([obs, vt, ht, zt, ztm], dim=-1)
@@ -339,7 +398,9 @@ class ActorCriticPIE(nn.Module):
         obs_list = [obs[obs_group] for obs_group in self.obs_groups["critic"]]
         return torch.cat(obs_list, dim=-1)
 
-    def get_exteroception_obs(self, obs: TensorDict, obs_depth_image: TensorDict) -> torch.Tensor:
+    def get_exteroception_obs(
+        self, obs: TensorDict, obs_depth_image: TensorDict
+    ) -> torch.Tensor:
         return {"o_t": obs["temporal_obs"], "d_t": obs_depth_image["depth_image"]}
 
     def get_actions_log_prob(self, actions: torch.Tensor) -> torch.Tensor:

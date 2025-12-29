@@ -1,7 +1,12 @@
 # source/robot_lab/robot_lab/tasks/manager_based/locomotion/velocity/config/wheeled/topsun/agents/rsl_rl_ppo_cfg.py
 
 from isaaclab.utils import configclass
-from isaaclab_rl.rsl_rl import RslRlOnPolicyRunnerCfg, RslRlPpoActorCriticCfg, RslRlPpoAlgorithmCfg
+from isaaclab_rl.rsl_rl import (
+    RslRlOnPolicyRunnerCfg,
+    RslRlPpoActorCriticCfg,
+    RslRlPpoAlgorithmCfg,
+)
+
 
 @configclass
 class TopsunRoughPPORunnerCfg(RslRlOnPolicyRunnerCfg):
@@ -9,8 +14,8 @@ class TopsunRoughPPORunnerCfg(RslRlOnPolicyRunnerCfg):
     max_iterations = 20000
     save_interval = 100
     # 修改实验名称，方便在 Tensorboard/Logs 里区分
-    experiment_name = "topsun_rough" 
-    
+    experiment_name = "topsun_rough"
+
     policy = RslRlPpoActorCriticCfg(
         init_noise_std=1.0,
         actor_obs_normalization=False,
@@ -34,6 +39,7 @@ class TopsunRoughPPORunnerCfg(RslRlOnPolicyRunnerCfg):
         desired_kl=0.01,
         max_grad_norm=1.0,
     )
+
 
 @configclass
 class TopsunFlatPPORunnerCfg(TopsunRoughPPORunnerCfg):

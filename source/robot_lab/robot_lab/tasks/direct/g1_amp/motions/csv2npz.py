@@ -89,7 +89,9 @@ def build_pin_robot(urdf_path, mesh_dir):
     Returns:
         robot (pin.RobotWrapper)
     """
-    robot = pin.RobotWrapper.BuildFromURDF(urdf_path, mesh_dir, pin.JointModelFreeFlyer())
+    robot = pin.RobotWrapper.BuildFromURDF(
+        urdf_path, mesh_dir, pin.JointModelFreeFlyer()
+    )
     return robot
 
 
@@ -102,7 +104,9 @@ def main():
     end_idx += 1
     data_orig = df.iloc[start_idx:end_idx].to_numpy(dtype=np.float32)
     N = data_orig.shape[0]
-    print(f"Loading CSV: {csv_file}, frame range [{start_idx}:{end_idx}], total {N} frames.")
+    print(
+        f"Loading CSV: {csv_file}, frame range [{start_idx}:{end_idx}], total {N} frames."
+    )
 
     # Root and joint data
     root_data = data_orig[:, :7]  # (N, 7)
@@ -203,7 +207,9 @@ def main():
             link_tf = data_pk.oMf[fid]
             body_positions[i, j, :] = link_tf.translation
             quat_xyzw = pin.Quaternion(link_tf.rotation)
-            body_rotations[i, j, :] = np.array([quat_xyzw.w, quat_xyzw.x, quat_xyzw.y, quat_xyzw.z], dtype=np.float32)
+            body_rotations[i, j, :] = np.array(
+                [quat_xyzw.w, quat_xyzw.x, quat_xyzw.y, quat_xyzw.z], dtype=np.float32
+            )
 
     # Linear velocities
     body_linear_velocities = np.zeros_like(body_positions)

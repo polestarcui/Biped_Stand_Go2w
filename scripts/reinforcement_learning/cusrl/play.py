@@ -17,25 +17,46 @@ from rl_utils import camera_follow
 
 # add argparse arguments
 parser = argparse.ArgumentParser(description="Evaluate an RL agent with CusRL.")
-parser.add_argument("--video", action="store_true", default=False, help="Record videos during training.")
-parser.add_argument("--video_length", type=int, default=200, help="Length of the recorded video (in steps).")
 parser.add_argument(
-    "--disable_fabric", action="store_true", default=False, help="Disable fabric and use USD I/O operations."
+    "--video", action="store_true", default=False, help="Record videos during training."
 )
-parser.add_argument("--num_envs", type=int, default=None, help="Number of environments to simulate.")
+parser.add_argument(
+    "--video_length",
+    type=int,
+    default=200,
+    help="Length of the recorded video (in steps).",
+)
+parser.add_argument(
+    "--disable_fabric",
+    action="store_true",
+    default=False,
+    help="Disable fabric and use USD I/O operations.",
+)
+parser.add_argument(
+    "--num_envs", type=int, default=None, help="Number of environments to simulate."
+)
 parser.add_argument("--task", type=str, default=None, help="Name of the task.")
 parser.add_argument(
-    "--agent", type=str, default="cusrl_cfg_entry_point", help="Name of the RL agent configuration entry point."
+    "--agent",
+    type=str,
+    default="cusrl_cfg_entry_point",
+    help="Name of the RL agent configuration entry point.",
 )
-parser.add_argument("--seed", type=int, default=None, help="Seed used for the environment")
-parser.add_argument("--checkpoint", type=str, default=None, help="Checkpoint to load for playing.")
+parser.add_argument(
+    "--seed", type=int, default=None, help="Seed used for the environment"
+)
+parser.add_argument(
+    "--checkpoint", type=str, default=None, help="Checkpoint to load for playing."
+)
 parser.add_argument(
     "--stochastic",
     action="store_true",
     default=False,
     help="Whether to run the agent in stochastic mode.",
 )
-parser.add_argument("--keyboard", action="store_true", default=False, help="Whether to use keyboard.")
+parser.add_argument(
+    "--keyboard", action="store_true", default=False, help="Whether to use keyboard."
+)
 
 # append AppLauncher cli args
 AppLauncher.add_app_launcher_args(parser)
@@ -78,7 +99,10 @@ class CameraFollowPlayerHook(cusrl.Player.Hook):
 
 
 @hydra_task_config(args_cli.task, args_cli.agent)
-def main(env_cfg: ManagerBasedRLEnvCfg | DirectRLEnvCfg | DirectMARLEnvCfg, agent_cfg: TrainerCfg):
+def main(
+    env_cfg: ManagerBasedRLEnvCfg | DirectRLEnvCfg | DirectMARLEnvCfg,
+    agent_cfg: TrainerCfg,
+):
     """Play with CusRL-RL agent."""
     # set the environment seed
     # note: certain randomizations occur in the environment initialization so we set the seed here
@@ -87,7 +111,9 @@ def main(env_cfg: ManagerBasedRLEnvCfg | DirectRLEnvCfg | DirectMARLEnvCfg, agen
     # modify environment configurations based on CLI args
     env_cfg.scene.num_envs = args_cli.num_envs if args_cli.num_envs is not None else 50
     env_cfg.sim.use_fabric = not args_cli.disable_fabric
-    env_cfg.sim.device = args_cli.device if args_cli.device is not None else env_cfg.sim.device
+    env_cfg.sim.device = (
+        args_cli.device if args_cli.device is not None else env_cfg.sim.device
+    )
 
     # spawn the robot randomly in the grid (instead of their terrain levels)
     env_cfg.scene.terrain.max_init_terrain_level = None
@@ -116,7 +142,9 @@ def main(env_cfg: ManagerBasedRLEnvCfg | DirectRLEnvCfg | DirectMARLEnvCfg, agen
         )
         controller = Se2Keyboard(config)
         env_cfg.observations.policy.velocity_commands = ObsTerm(
-            func=lambda env: torch.tensor(controller.advance(), dtype=torch.float32).unsqueeze(0).to(env.device),
+            func=lambda env: torch.tensor(controller.advance(), dtype=torch.float32)
+            .unsqueeze(0)
+            .to(env.device),
         )
 
     if args_cli.checkpoint is None:
@@ -130,7 +158,9 @@ def main(env_cfg: ManagerBasedRLEnvCfg | DirectRLEnvCfg | DirectMARLEnvCfg, agen
         log_dir = os.path.abspath(log_dir)
 
     # create isaac environment
-    env = gym.make(args_cli.task, cfg=env_cfg, render_mode="rgb_array" if args_cli.video else None)
+    env = gym.make(
+        args_cli.task, cfg=env_cfg, render_mode="rgb_array" if args_cli.video else None
+    )
 
     # convert to single-agent instance if required by the RL algorithm
     if isinstance(env.unwrapped, DirectMARLEnv):
@@ -157,8 +187,12 @@ def main(env_cfg: ManagerBasedRLEnvCfg | DirectRLEnvCfg | DirectMARLEnvCfg, agen
     )
 
     export_model_dir = os.path.join(log_dir, "exported")
-    player.agent.export(output_dir=export_model_dir, target_format="onnx", verbose=args_cli.verbose)
-    player.agent.export(output_dir=export_model_dir, target_format="jit", verbose=args_cli.verbose)
+    player.agent.export(
+        output_dir=export_model_dir, target_format="onnx", verbose=args_cli.verbose
+    )
+    player.agent.export(
+        output_dir=export_model_dir, target_format="jit", verbose=args_cli.verbose
+    )
 
     if args_cli.keyboard:
         player.register_hook(CameraFollowPlayerHook())

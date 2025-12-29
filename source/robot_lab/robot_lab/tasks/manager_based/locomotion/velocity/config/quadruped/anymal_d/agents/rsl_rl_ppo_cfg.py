@@ -2,7 +2,12 @@
 # SPDX-License-Identifier: Apache-2.0
 
 from isaaclab.utils import configclass
-from isaaclab_rl.rsl_rl import RslRlOnPolicyRunnerCfg, RslRlPpoActorCriticCfg, RslRlPpoAlgorithmCfg, RslRlSymmetryCfg
+from isaaclab_rl.rsl_rl import (
+    RslRlOnPolicyRunnerCfg,
+    RslRlPpoActorCriticCfg,
+    RslRlPpoAlgorithmCfg,
+    RslRlSymmetryCfg,
+)
 
 from robot_lab.tasks.manager_based.locomotion.velocity.mdp.symmetry import anymal
 
@@ -64,7 +69,8 @@ class AnymalDFlatPPORunnerWithSymmetryCfg(AnymalDFlatPPORunnerCfg):
         desired_kl=0.01,
         max_grad_norm=1.0,
         symmetry_cfg=RslRlSymmetryCfg(
-            use_data_augmentation=True, data_augmentation_func=anymal.compute_symmetric_states
+            use_data_augmentation=True,
+            data_augmentation_func=anymal.compute_symmetric_states,
         ),
     )
 
@@ -88,6 +94,7 @@ class AnymalDRoughPPORunnerWithSymmetryCfg(AnymalDRoughPPORunnerCfg):
         desired_kl=0.01,
         max_grad_norm=1.0,
         symmetry_cfg=RslRlSymmetryCfg(
-            use_data_augmentation=True, data_augmentation_func=anymal.compute_symmetric_states
+            use_data_augmentation=True,
+            data_augmentation_func=anymal.compute_symmetric_states,
         ),
     )

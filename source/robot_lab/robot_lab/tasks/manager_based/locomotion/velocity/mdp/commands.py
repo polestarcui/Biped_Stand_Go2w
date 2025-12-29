@@ -28,7 +28,9 @@ class UniformThresholdVelocityCommand(mdp.UniformVelocityCommand):
     cfg: mdp.UniformThresholdVelocityCommandCfg  # type: ignore
     """The configuration of the command generator."""
 
-    def __init__(self, cfg: mdp.UniformThresholdVelocityCommandCfg, env: ManagerBasedEnv):
+    def __init__(
+        self, cfg: mdp.UniformThresholdVelocityCommandCfg, env: ManagerBasedEnv
+    ):
         """Initialize the command generator.
 
         Args:
@@ -37,13 +39,17 @@ class UniformThresholdVelocityCommand(mdp.UniformVelocityCommand):
         """
         super().__init__(cfg, env)
         # Track which robots were on pit terrain in the previous step
-        self.was_on_pit = torch.zeros(self.num_envs, dtype=torch.bool, device=self.device)
+        self.was_on_pit = torch.zeros(
+            self.num_envs, dtype=torch.bool, device=self.device
+        )
 
     def _resample_command(self, env_ids: Sequence[int]):
         """Resample velocity commands with threshold."""
         super()._resample_command(env_ids)
         # set small commands to zero
-        self.vel_command_b[env_ids, :2] *= (torch.norm(self.vel_command_b[env_ids, :2], dim=1) > 0.2).unsqueeze(1)
+        self.vel_command_b[env_ids, :2] *= (
+            torch.norm(self.vel_command_b[env_ids, :2], dim=1) > 0.2
+        ).unsqueeze(1)
 
     def _update_command(self):
         """Update commands and apply terrain-aware restrictions in real-time.
@@ -126,10 +132,14 @@ class DiscreteCommandController(CommandTerm):
 
         # Create buffers to store the command
         # -- command buffer: stores discrete action indices for each environment
-        self.command_buffer = torch.zeros(self.num_envs, dtype=torch.int32, device=self.device)
+        self.command_buffer = torch.zeros(
+            self.num_envs, dtype=torch.int32, device=self.device
+        )
 
         # -- current_commands: stores a snapshot of the current commands (as integers)
-        self.current_commands = [self.available_commands[0]] * self.num_envs  # Default to the first command
+        self.current_commands = [
+            self.available_commands[0]
+        ] * self.num_envs  # Default to the first command
 
     def __str__(self) -> str:
         """Return a string representation of the command controller."""
@@ -159,10 +169,15 @@ class DiscreteCommandController(CommandTerm):
     def _resample_command(self, env_ids: Sequence[int]):
         """Resample commands for the given environments."""
         sampled_indices = torch.randint(
-            len(self.available_commands), (len(env_ids),), dtype=torch.int32, device=self.device
+            len(self.available_commands),
+            (len(env_ids),),
+            dtype=torch.int32,
+            device=self.device,
         )
         sampled_commands = torch.tensor(
-            [self.available_commands[idx.item()] for idx in sampled_indices], dtype=torch.int32, device=self.device
+            [self.available_commands[idx.item()] for idx in sampled_indices],
+            dtype=torch.int32,
+            device=self.device,
         )
         self.command_buffer[env_ids] = sampled_commands
 

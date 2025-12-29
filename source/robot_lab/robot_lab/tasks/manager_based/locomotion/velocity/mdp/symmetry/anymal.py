@@ -54,10 +54,12 @@ def compute_symmetric_states(
         # -- original
         obs_aug["policy"][:batch_size] = obs["policy"][:]
         # -- left-right
-        obs_aug["policy"][batch_size : 2 * batch_size] = _transform_policy_obs_left_right(env.unwrapped, obs["policy"])
+        obs_aug["policy"][batch_size : 2 * batch_size] = (
+            _transform_policy_obs_left_right(env.unwrapped, obs["policy"])
+        )
         # -- front-back
-        obs_aug["policy"][2 * batch_size : 3 * batch_size] = _transform_policy_obs_front_back(
-            env.unwrapped, obs["policy"]
+        obs_aug["policy"][2 * batch_size : 3 * batch_size] = (
+            _transform_policy_obs_front_back(env.unwrapped, obs["policy"])
         )
         # -- diagonal
         obs_aug["policy"][3 * batch_size :] = _transform_policy_obs_front_back(
@@ -70,15 +72,23 @@ def compute_symmetric_states(
     if actions is not None:
         batch_size = actions.shape[0]
         # since we have 4 different symmetries, we need to augment the batch size by 4
-        actions_aug = torch.zeros(batch_size * 4, actions.shape[1], device=actions.device)
+        actions_aug = torch.zeros(
+            batch_size * 4, actions.shape[1], device=actions.device
+        )
         # -- original
         actions_aug[:batch_size] = actions[:]
         # -- left-right
-        actions_aug[batch_size : 2 * batch_size] = _transform_actions_left_right(actions)
+        actions_aug[batch_size : 2 * batch_size] = _transform_actions_left_right(
+            actions
+        )
         # -- front-back
-        actions_aug[2 * batch_size : 3 * batch_size] = _transform_actions_front_back(actions)
+        actions_aug[2 * batch_size : 3 * batch_size] = _transform_actions_front_back(
+            actions
+        )
         # -- diagonal
-        actions_aug[3 * batch_size :] = _transform_actions_front_back(actions_aug[batch_size : 2 * batch_size])
+        actions_aug[3 * batch_size :] = _transform_actions_front_back(
+            actions_aug[batch_size : 2 * batch_size]
+        )
     else:
         actions_aug = None
 
@@ -90,7 +100,9 @@ Symmetry functions for observations.
 """
 
 
-def _transform_policy_obs_left_right(env: ManagerBasedRLEnv, obs: torch.Tensor) -> torch.Tensor:
+def _transform_policy_obs_left_right(
+    env: ManagerBasedRLEnv, obs: torch.Tensor
+) -> torch.Tensor:
     """Apply a left-right symmetry transformation to the observation tensor.
 
     This function modifies the given observation tensor by applying transformations
@@ -126,7 +138,9 @@ def _transform_policy_obs_left_right(env: ManagerBasedRLEnv, obs: torch.Tensor) 
     return obs
 
 
-def _transform_policy_obs_front_back(env: ManagerBasedRLEnv, obs: torch.Tensor) -> torch.Tensor:
+def _transform_policy_obs_front_back(
+    env: ManagerBasedRLEnv, obs: torch.Tensor
+) -> torch.Tensor:
     """Applies a front-back symmetry transformation to the observation tensor.
 
     This function modifies the given observation tensor by applying transformations

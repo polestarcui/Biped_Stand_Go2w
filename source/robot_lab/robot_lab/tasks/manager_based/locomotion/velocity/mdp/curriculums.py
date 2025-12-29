@@ -27,8 +27,12 @@ def command_levels_lin_vel(
     base_velocity_ranges = env.command_manager.get_term("base_velocity").cfg.ranges
     # Get original velocity ranges (ONLY ON FIRST EPISODE)
     if env.common_step_counter == 0:
-        env._original_vel_x = torch.tensor(base_velocity_ranges.lin_vel_x, device=env.device)
-        env._original_vel_y = torch.tensor(base_velocity_ranges.lin_vel_y, device=env.device)
+        env._original_vel_x = torch.tensor(
+            base_velocity_ranges.lin_vel_x, device=env.device
+        )
+        env._original_vel_y = torch.tensor(
+            base_velocity_ranges.lin_vel_y, device=env.device
+        )
         env._initial_vel_x = env._original_vel_x * range_multiplier[0]
         env._final_vel_x = env._original_vel_x * range_multiplier[1]
         env._initial_vel_y = env._original_vel_y * range_multiplier[0]
@@ -45,13 +49,26 @@ def command_levels_lin_vel(
         delta_command = torch.tensor([-0.1, 0.1], device=env.device)
 
         # If the tracking reward is above 80% of the maximum, increase the range of commands
-        if torch.mean(episode_sums[env_ids]) / env.max_episode_length_s > 0.8 * reward_term_cfg.weight:
-            new_vel_x = torch.tensor(base_velocity_ranges.lin_vel_x, device=env.device) + delta_command
-            new_vel_y = torch.tensor(base_velocity_ranges.lin_vel_y, device=env.device) + delta_command
+        if (
+            torch.mean(episode_sums[env_ids]) / env.max_episode_length_s
+            > 0.8 * reward_term_cfg.weight
+        ):
+            new_vel_x = (
+                torch.tensor(base_velocity_ranges.lin_vel_x, device=env.device)
+                + delta_command
+            )
+            new_vel_y = (
+                torch.tensor(base_velocity_ranges.lin_vel_y, device=env.device)
+                + delta_command
+            )
 
             # Clamp to ensure we don't exceed final ranges
-            new_vel_x = torch.clamp(new_vel_x, min=env._final_vel_x[0], max=env._final_vel_x[1])
-            new_vel_y = torch.clamp(new_vel_y, min=env._final_vel_y[0], max=env._final_vel_y[1])
+            new_vel_x = torch.clamp(
+                new_vel_x, min=env._final_vel_x[0], max=env._final_vel_x[1]
+            )
+            new_vel_y = torch.clamp(
+                new_vel_y, min=env._final_vel_y[0], max=env._final_vel_y[1]
+            )
 
             # Update ranges
             base_velocity_ranges.lin_vel_x = new_vel_x.tolist()
@@ -70,7 +87,9 @@ def command_levels_ang_vel(
     base_velocity_ranges = env.command_manager.get_term("base_velocity").cfg.ranges
     # Get original angular velocity ranges (ONLY ON FIRST EPISODE)
     if env.common_step_counter == 0:
-        env._original_ang_vel_z = torch.tensor(base_velocity_ranges.ang_vel_z, device=env.device)
+        env._original_ang_vel_z = torch.tensor(
+            base_velocity_ranges.ang_vel_z, device=env.device
+        )
         env._initial_ang_vel_z = env._original_ang_vel_z * range_multiplier[0]
         env._final_ang_vel_z = env._original_ang_vel_z * range_multiplier[1]
 
@@ -84,11 +103,19 @@ def command_levels_ang_vel(
         delta_command = torch.tensor([-0.1, 0.1], device=env.device)
 
         # If the tracking reward is above 80% of the maximum, increase the range of commands
-        if torch.mean(episode_sums[env_ids]) / env.max_episode_length_s > 0.8 * reward_term_cfg.weight:
-            new_ang_vel_z = torch.tensor(base_velocity_ranges.ang_vel_z, device=env.device) + delta_command
+        if (
+            torch.mean(episode_sums[env_ids]) / env.max_episode_length_s
+            > 0.8 * reward_term_cfg.weight
+        ):
+            new_ang_vel_z = (
+                torch.tensor(base_velocity_ranges.ang_vel_z, device=env.device)
+                + delta_command
+            )
 
             # Clamp to ensure we don't exceed final ranges
-            new_ang_vel_z = torch.clamp(new_ang_vel_z, min=env._final_ang_vel_z[0], max=env._final_ang_vel_z[1])
+            new_ang_vel_z = torch.clamp(
+                new_ang_vel_z, min=env._final_ang_vel_z[0], max=env._final_ang_vel_z[1]
+            )
 
             # Update ranges
             base_velocity_ranges.ang_vel_z = new_ang_vel_z.tolist()

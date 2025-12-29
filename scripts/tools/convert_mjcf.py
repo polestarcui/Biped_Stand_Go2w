@@ -37,12 +37,22 @@ import argparse
 from isaaclab.app import AppLauncher
 
 # add argparse arguments
-parser = argparse.ArgumentParser(description="Utility to convert a MJCF into USD format.")
+parser = argparse.ArgumentParser(
+    description="Utility to convert a MJCF into USD format."
+)
 parser.add_argument("input", type=str, help="The path to the input MJCF file.")
 parser.add_argument("output", type=str, help="The path to store the USD file.")
-parser.add_argument("--fix-base", action="store_true", default=False, help="Fix the base to where it is imported.")
 parser.add_argument(
-    "--import-sites", action="store_true", default=False, help="Import sites by parsing the <site> tag."
+    "--fix-base",
+    action="store_true",
+    default=False,
+    help="Fix the base to where it is imported.",
+)
+parser.add_argument(
+    "--import-sites",
+    action="store_true",
+    default=False,
+    help="Import sites by parsing the <site> tag.",
 )
 parser.add_argument(
     "--make-instanceable",

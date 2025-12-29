@@ -4,7 +4,9 @@
 from isaaclab.utils import configclass
 
 import robot_lab.tasks.manager_based.locomotion.velocity.mdp as mdp
-from robot_lab.tasks.manager_based.locomotion.velocity.velocity_env_cfg import LocomotionVelocityRoughEnvCfg
+from robot_lab.tasks.manager_based.locomotion.velocity.velocity_env_cfg import (
+    LocomotionVelocityRoughEnvCfg,
+)
 
 ##
 # Pre-defined configs
@@ -24,8 +26,12 @@ class OpenloongLoongRoughEnvCfg(LocomotionVelocityRoughEnvCfg):
 
         # ------------------------------Sence------------------------------
         self.scene.robot = OPENLOONG_LOONG_CFG.replace(prim_path="{ENV_REGEX_NS}/Robot")
-        self.scene.height_scanner.prim_path = "{ENV_REGEX_NS}/Robot/" + self.base_link_name
-        self.scene.height_scanner_base.prim_path = "{ENV_REGEX_NS}/Robot/" + self.base_link_name
+        self.scene.height_scanner.prim_path = (
+            "{ENV_REGEX_NS}/Robot/" + self.base_link_name
+        )
+        self.scene.height_scanner_base.prim_path = (
+            "{ENV_REGEX_NS}/Robot/" + self.base_link_name
+        )
 
         # ------------------------------Observations------------------------------
         self.observations.policy.base_lin_vel.scale = 2.0
@@ -44,12 +50,18 @@ class OpenloongLoongRoughEnvCfg(LocomotionVelocityRoughEnvCfg):
         # self.actions.joint_pos.joint_names = self.joint_names
 
         # ------------------------------Events------------------------------
-        self.events.randomize_rigid_body_mass_base.params["asset_cfg"].body_names = [self.base_link_name]
+        self.events.randomize_rigid_body_mass_base.params["asset_cfg"].body_names = [
+            self.base_link_name
+        ]
         self.events.randomize_rigid_body_mass_others.params["asset_cfg"].body_names = [
             f"^(?!.*{self.base_link_name}).*"
         ]
-        self.events.randomize_com_positions.params["asset_cfg"].body_names = [self.base_link_name]
-        self.events.randomize_apply_external_force_torque.params["asset_cfg"].body_names = [self.base_link_name]
+        self.events.randomize_com_positions.params["asset_cfg"].body_names = [
+            self.base_link_name
+        ]
+        self.events.randomize_apply_external_force_torque.params[
+            "asset_cfg"
+        ].body_names = [self.base_link_name]
 
         # ------------------------------Rewards------------------------------
         # General
@@ -61,9 +73,13 @@ class OpenloongLoongRoughEnvCfg(LocomotionVelocityRoughEnvCfg):
         self.rewards.flat_orientation_l2.weight = -0.2
         self.rewards.base_height_l2.weight = 0
         self.rewards.base_height_l2.params["target_height"] = 0
-        self.rewards.base_height_l2.params["asset_cfg"].body_names = [self.base_link_name]
+        self.rewards.base_height_l2.params["asset_cfg"].body_names = [
+            self.base_link_name
+        ]
         self.rewards.body_lin_acc_l2.weight = 0
-        self.rewards.body_lin_acc_l2.params["asset_cfg"].body_names = [self.base_link_name]
+        self.rewards.body_lin_acc_l2.params["asset_cfg"].body_names = [
+            self.base_link_name
+        ]
 
         # Joint penalties
         self.rewards.joint_torques_l2.weight = 0
@@ -72,7 +88,9 @@ class OpenloongLoongRoughEnvCfg(LocomotionVelocityRoughEnvCfg):
         self.rewards.create_joint_deviation_l1_rewterm(
             "joint_deviation_hip_l1", -0.3, ["J_hip_.*_roll", "J_hip_.*_yaw"]
         )
-        self.rewards.create_joint_deviation_l1_rewterm("joint_deviation_ankle_l1", -0.2, ["J_ankle_.*_roll"])
+        self.rewards.create_joint_deviation_l1_rewterm(
+            "joint_deviation_ankle_l1", -0.2, ["J_ankle_.*_roll"]
+        )
         self.rewards.joint_pos_limits.weight = -0.5
         self.rewards.joint_pos_limits.params["asset_cfg"].joint_names = [".*_ankle_.*"]
         self.rewards.joint_vel_limits.weight = 0
@@ -89,9 +107,13 @@ class OpenloongLoongRoughEnvCfg(LocomotionVelocityRoughEnvCfg):
 
         # Contact sensor
         self.rewards.undesired_contacts.weight = 0
-        self.rewards.undesired_contacts.params["sensor_cfg"].body_names = [f"^(?!.*{self.foot_link_name}).*"]
+        self.rewards.undesired_contacts.params["sensor_cfg"].body_names = [
+            f"^(?!.*{self.foot_link_name}).*"
+        ]
         self.rewards.contact_forces.weight = 0
-        self.rewards.contact_forces.params["sensor_cfg"].body_names = [self.foot_link_name]
+        self.rewards.contact_forces.params["sensor_cfg"].body_names = [
+            self.foot_link_name
+        ]
 
         # Velocity-tracking rewards
         self.rewards.track_lin_vel_xy_exp.weight = 3.0
@@ -103,13 +125,21 @@ class OpenloongLoongRoughEnvCfg(LocomotionVelocityRoughEnvCfg):
         self.rewards.feet_air_time.weight = 0.25
         self.rewards.feet_air_time.func = mdp.feet_air_time_positive_biped
         self.rewards.feet_air_time.params["threshold"] = 0.4
-        self.rewards.feet_air_time.params["sensor_cfg"].body_names = [self.foot_link_name]
+        self.rewards.feet_air_time.params["sensor_cfg"].body_names = [
+            self.foot_link_name
+        ]
         self.rewards.feet_contact.weight = 0
-        self.rewards.feet_contact.params["sensor_cfg"].body_names = [self.foot_link_name]
+        self.rewards.feet_contact.params["sensor_cfg"].body_names = [
+            self.foot_link_name
+        ]
         self.rewards.feet_contact_without_cmd.weight = 0
-        self.rewards.feet_contact_without_cmd.params["sensor_cfg"].body_names = [self.foot_link_name]
+        self.rewards.feet_contact_without_cmd.params["sensor_cfg"].body_names = [
+            self.foot_link_name
+        ]
         self.rewards.feet_stumble.weight = 0
-        self.rewards.feet_stumble.params["sensor_cfg"].body_names = [self.foot_link_name]
+        self.rewards.feet_stumble.params["sensor_cfg"].body_names = [
+            self.foot_link_name
+        ]
         self.rewards.feet_slide.weight = -0.2
         self.rewards.feet_slide.params["sensor_cfg"].body_names = [self.foot_link_name]
         self.rewards.feet_slide.params["asset_cfg"].body_names = [self.foot_link_name]
@@ -118,7 +148,9 @@ class OpenloongLoongRoughEnvCfg(LocomotionVelocityRoughEnvCfg):
         self.rewards.feet_height.params["asset_cfg"].body_names = [self.foot_link_name]
         self.rewards.feet_height_body.weight = 0
         self.rewards.feet_height_body.params["target_height"] = -0.2
-        self.rewards.feet_height_body.params["asset_cfg"].body_names = [self.foot_link_name]
+        self.rewards.feet_height_body.params["asset_cfg"].body_names = [
+            self.foot_link_name
+        ]
         self.rewards.upward.weight = 1.0
 
         # If the weight of rewards is 0, set rewards to None
@@ -126,7 +158,9 @@ class OpenloongLoongRoughEnvCfg(LocomotionVelocityRoughEnvCfg):
             self.disable_zero_weight_rewards()
 
         # ------------------------------Terminations------------------------------
-        self.terminations.illegal_contact.params["sensor_cfg"].body_names = [self.base_link_name]
+        self.terminations.illegal_contact.params["sensor_cfg"].body_names = [
+            self.base_link_name
+        ]
 
         # ------------------------------Curriculums------------------------------
         # self.curriculum.command_levels_lin_vel.params["range_multiplier"] = (0.2, 1.0)

@@ -13,12 +13,15 @@ from tensordict import TensorDict
 
 from rsl_rl.modules import ActorCritic, ActorCriticRecurrent
 from rsl_rl.modules.rnd import RandomNetworkDistillation
+
 # from rsl_rl.storage import RolloutStorage
 from rsl_rl.utils import string_to_callable
 
 import rsl_rl.storage as rsl_rl_storage
 from my_rollout_storage import RolloutStorage
+
 rsl_rl_storage.RolloutStorage = RolloutStorage
+
 
 class PPO:
     """Proximal Policy Optimization algorithm (https://arxiv.org/abs/1707.06347)."""
@@ -78,13 +81,19 @@ class PPO:
         # Symmetry components
         if symmetry_cfg is not None:
             # Check if symmetry is enabled
-            use_symmetry = symmetry_cfg["use_data_augmentation"] or symmetry_cfg["use_mirror_loss"]
+            use_symmetry = (
+                symmetry_cfg["use_data_augmentation"] or symmetry_cfg["use_mirror_loss"]
+            )
             # Print that we are not using symmetry
             if not use_symmetry:
-                print("Symmetry not used for learning. We will use it for logging instead.")
+                print(
+                    "Symmetry not used for learning. We will use it for logging instead."
+                )
             # If function is a string then resolve it to a function
             if isinstance(symmetry_cfg["data_augmentation_func"], str):
-                symmetry_cfg["data_augmentation_func"] = string_to_callable(symmetry_cfg["data_augmentation_func"])
+                symmetry_cfg["data_augmentation_func"] = string_to_callable(
+                    symmetry_cfg["data_augmentation_func"]
+                )
             # Check valid configuration
             if not callable(symmetry_cfg["data_augmentation_func"]):
                 raise ValueError(
@@ -93,7 +102,9 @@ class PPO:
                 )
             # Check if the policy is compatible with symmetry
             if isinstance(policy, ActorCriticRecurrent):
-                raise ValueError("Symmetry augmentation is not supported for recurrent policies.")
+                raise ValueError(
+                    "Symmetry augmentation is not supported for recurrent policies."
+                )
             # Store symmetry configuration
             self.symmetry = symmetry_cfg
         else:
@@ -149,7 +160,9 @@ class PPO:
         # Compute the actions and values
         self.transition.actions = self.policy.act(obs, history).detach()
         self.transition.values = self.policy.evaluate(obs).detach()
-        self.transition.actions_log_prob = self.policy.get_actions_log_prob(self.transition.actions).detach()
+        self.transition.actions_log_prob = self.policy.get_actions_log_prob(
+            self.transition.actions
+        ).detach()
         self.transition.action_mean = self.policy.action_mean.detach()
         self.transition.action_sigma = self.policy.action_std.detach()
         self.transition.history = history
@@ -158,7 +171,11 @@ class PPO:
         return self.transition.actions
 
     def process_env_step(
-        self, obs: TensorDict, rewards: torch.Tensor, dones: torch.Tensor, extras: dict[str, torch.Tensor]
+        self,
+        obs: TensorDict,
+        rewards: torch.Tensor,
+        dones: torch.Tensor,
+        extras: dict[str, torch.Tensor],
     ) -> None:
         # Update the normalizers
         self.policy.update_normalization(obs)
@@ -180,7 +197,9 @@ class PPO:
         # Bootstrapping on time outs
         if "time_outs" in extras:
             self.transition.rewards += self.gamma * torch.squeeze(
-                self.transition.values * extras["time_outs"].unsqueeze(1).to(self.device), 1
+                self.transition.values
+                * extras["time_outs"].unsqueeze(1).to(self.device),
+                1,
             )
 
         # Record the transition
@@ -192,7 +211,10 @@ class PPO:
         # Compute value for the last step
         last_values = self.policy.evaluate(obs).detach()
         self.storage.compute_returns(
-            last_values, self.gamma, self.lam, normalize_advantage=not self.normalize_advantage_per_mini_batch
+            last_values,
+            self.gamma,
+            self.lam,
+            normalize_advantage=not self.normalize_advantage_per_mini_batch,
         )
 
     def update(self) -> dict[str, float]:
@@ -206,9 +228,13 @@ class PPO:
 
         # Get mini batch generator
         if self.policy.is_recurrent:
-            generator = self.storage.recurrent_mini_batch_generator(self.num_mini_batches, self.num_learning_epochs)
+            generator = self.storage.recurrent_mini_batch_generator(
+                self.num_mini_batches, self.num_learning_epochs
+            )
         else:
-            generator = self.storage.mini_batch_generator(self.num_mini_batches, self.num_learning_epochs)
+            generator = self.storage.mini_batch_generator(
+                self.num_mini_batches, self.num_learning_epochs
+            )
 
         # Iterate over batches
         for (
@@ -230,7 +256,9 @@ class PPO:
             # Check if we should normalize advantages per mini batch
             if self.normalize_advantage_per_mini_batch:
                 with torch.no_grad():
-                    advantages_batch = (advantages_batch - advantages_batch.mean()) / (advantages_batch.std() + 1e-8)
+                    advantages_batch = (advantages_batch - advantages_batch.mean()) / (
+                        advantages_batch.std() + 1e-8
+                    )
 
             # Perform symmetric augmentation
             if self.symmetry and self.symmetry["use_data_augmentation"]:
@@ -245,16 +273,25 @@ class PPO:
                 # Compute number of augmentations per sample
                 num_aug = int(obs_batch.batch_size[0] / original_batch_size)
                 # Repeat the rest of the batch
-                old_actions_log_prob_batch = old_actions_log_prob_batch.repeat(num_aug, 1)
+                old_actions_log_prob_batch = old_actions_log_prob_batch.repeat(
+                    num_aug, 1
+                )
                 target_values_batch = target_values_batch.repeat(num_aug, 1)
                 advantages_batch = advantages_batch.repeat(num_aug, 1)
                 returns_batch = returns_batch.repeat(num_aug, 1)
 
             # Recompute actions log prob and entropy for current batch of transitions
             # Note: We need to do this because we updated the policy with the new parameters
-            self.policy.act(obs_batch, history_batch, masks=masks_batch, hidden_state=hidden_states_batch[0])
+            self.policy.act(
+                obs_batch,
+                history_batch,
+                masks=masks_batch,
+                hidden_state=hidden_states_batch[0],
+            )
             actions_log_prob_batch = self.policy.get_actions_log_prob(actions_batch)
-            value_batch = self.policy.evaluate(obs_batch, masks=masks_batch, hidden_state=hidden_states_batch[1])
+            value_batch = self.policy.evaluate(
+                obs_batch, masks=masks_batch, hidden_state=hidden_states_batch[1]
+            )
             # Note: We only keep the entropy of the first augmentation (the original one)
             mu_batch = self.policy.action_mean[:original_batch_size]
             sigma_batch = self.policy.action_std[:original_batch_size]
@@ -265,7 +302,10 @@ class PPO:
                 with torch.inference_mode():
                     kl = torch.sum(
                         torch.log(sigma_batch / old_sigma_batch + 1.0e-5)
-                        + (torch.square(old_sigma_batch) + torch.square(old_mu_batch - mu_batch))
+                        + (
+                            torch.square(old_sigma_batch)
+                            + torch.square(old_mu_batch - mu_batch)
+                        )
                         / (2.0 * torch.square(sigma_batch))
                         - 0.5,
                         axis=-1,
@@ -274,7 +314,9 @@ class PPO:
 
                     # Reduce the KL divergence across all GPUs
                     if self.is_multi_gpu:
-                        torch.distributed.all_reduce(kl_mean, op=torch.distributed.ReduceOp.SUM)
+                        torch.distributed.all_reduce(
+                            kl_mean, op=torch.distributed.ReduceOp.SUM
+                        )
                         kl_mean /= self.gpu_world_size
 
                     # Update the learning rate only on the main process
@@ -300,14 +342,20 @@ class PPO:
 
             vt, ht, zt, ztm, ot, mt = self.policy.estimator(history_batch)
             critic = obs_batch["critic"]
-            target_ot = critic[:, 3: 3 + 57]
-            target_vt = critic[:, 0: 3]
+            target_ot = critic[:, 3 : 3 + 57]
+            target_vt = critic[:, 0:3]
             target_mt = critic[:, 60:]
 
-            est_loss = nn.MSELoss()(vt, target_vt) + nn.MSELoss()(ot, target_ot) + nn.MSELoss()(mt, target_mt)
+            est_loss = (
+                nn.MSELoss()(vt, target_vt)
+                + nn.MSELoss()(ot, target_ot)
+                + nn.MSELoss()(mt, target_mt)
+            )
 
             # Surrogate loss
-            ratio = torch.exp(actions_log_prob_batch - torch.squeeze(old_actions_log_prob_batch))
+            ratio = torch.exp(
+                actions_log_prob_batch - torch.squeeze(old_actions_log_prob_batch)
+            )
             surrogate = -torch.squeeze(advantages_batch) * ratio
             surrogate_clipped = -torch.squeeze(advantages_batch) * torch.clamp(
                 ratio, 1.0 - self.clip_param, 1.0 + self.clip_param
@@ -316,16 +364,21 @@ class PPO:
 
             # Value function loss
             if self.use_clipped_value_loss:
-                value_clipped = target_values_batch + (value_batch - target_values_batch).clamp(
-                    -self.clip_param, self.clip_param
-                )
+                value_clipped = target_values_batch + (
+                    value_batch - target_values_batch
+                ).clamp(-self.clip_param, self.clip_param)
                 value_losses = (value_batch - returns_batch).pow(2)
                 value_losses_clipped = (value_clipped - returns_batch).pow(2)
                 value_loss = torch.max(value_losses, value_losses_clipped).mean()
             else:
                 value_loss = (returns_batch - value_batch).pow(2).mean()
 
-            loss = surrogate_loss + self.value_loss_coef * value_loss - self.entropy_coef * entropy_batch.mean() + est_loss
+            loss = (
+                surrogate_loss
+                + self.value_loss_coef * value_loss
+                - self.entropy_coef * entropy_batch.mean()
+                + est_loss
+            )
 
             # Symmetry loss
             if self.symmetry:
@@ -333,12 +386,16 @@ class PPO:
                 # Note: If we did augmentation before then we don't need to augment again
                 if not self.symmetry["use_data_augmentation"]:
                     data_augmentation_func = self.symmetry["data_augmentation_func"]
-                    obs_batch, _ = data_augmentation_func(obs=obs_batch, actions=None, env=self.symmetry["_env"])
+                    obs_batch, _ = data_augmentation_func(
+                        obs=obs_batch, actions=None, env=self.symmetry["_env"]
+                    )
                     # Compute number of augmentations per sample
                     num_aug = int(obs_batch.shape[0] / original_batch_size)
 
                 # Actions predicted by the actor for symmetrically-augmented observations
-                mean_actions_batch = self.policy.act_inference(obs_batch.detach().clone())
+                mean_actions_batch = self.policy.act_inference(
+                    obs_batch.detach().clone()
+                )
 
                 # Compute the symmetrically augmented actions
                 # Note: We are assuming the first augmentation is the original one. We do not use the action_batch from
@@ -352,7 +409,8 @@ class PPO:
                 # Compute the loss
                 mse_loss = torch.nn.MSELoss()
                 symmetry_loss = mse_loss(
-                    mean_actions_batch[original_batch_size:], actions_mean_symm_batch.detach()[original_batch_size:]
+                    mean_actions_batch[original_batch_size:],
+                    actions_mean_symm_batch.detach()[original_batch_size:],
                 )
                 # Add the loss to the total loss
                 if self.symmetry["use_mirror_loss"]:
@@ -366,7 +424,9 @@ class PPO:
                 # Extract the rnd_state
                 # TODO: Check if we still need torch no grad. It is just an affine transformation.
                 with torch.no_grad():
-                    rnd_state_batch = self.rnd.get_rnd_state(obs_batch[:original_batch_size])
+                    rnd_state_batch = self.rnd.get_rnd_state(
+                        obs_batch[:original_batch_size]
+                    )
                     rnd_state_batch = self.rnd.state_normalizer(rnd_state_batch)
                 # Predict the embedding and the target
                 predicted_embedding = self.rnd.predictor(rnd_state_batch)
@@ -450,9 +510,17 @@ class PPO:
         This function is called after the backward pass to synchronize the gradients across all GPUs.
         """
         # Create a tensor to store the gradients
-        grads = [param.grad.view(-1) for param in self.policy.parameters() if param.grad is not None]
+        grads = [
+            param.grad.view(-1)
+            for param in self.policy.parameters()
+            if param.grad is not None
+        ]
         if self.rnd:
-            grads += [param.grad.view(-1) for param in self.rnd.parameters() if param.grad is not None]
+            grads += [
+                param.grad.view(-1)
+                for param in self.rnd.parameters()
+                if param.grad is not None
+            ]
         all_grads = torch.cat(grads)
 
         # Average the gradients across all GPUs
@@ -470,6 +538,8 @@ class PPO:
             if param.grad is not None:
                 numel = param.numel()
                 # Copy data back from shared buffer
-                param.grad.data.copy_(all_grads[offset : offset + numel].view_as(param.grad.data))
+                param.grad.data.copy_(
+                    all_grads[offset : offset + numel].view_as(param.grad.data)
+                )
                 # Update the offset for the next parameter
                 offset += numel

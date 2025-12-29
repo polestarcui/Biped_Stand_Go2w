@@ -14,9 +14,13 @@ class UnitreeG1BeyondMimicFlatEnvCfg(BeyondMimicEnvCfg):
     def __post_init__(self):
         super().__post_init__()
 
-        self.scene.robot = UNITREE_G1_29DOF_CFG.replace(prim_path="{ENV_REGEX_NS}/Robot")
+        self.scene.robot = UNITREE_G1_29DOF_CFG.replace(
+            prim_path="{ENV_REGEX_NS}/Robot"
+        )
         self.actions.joint_pos.scale = UNITREE_G1_29DOF_ACTION_SCALE
-        self.commands.motion.motion_file = f"{os.path.dirname(__file__)}/motion/G1_Take_102.bvh_60hz.npz"
+        self.commands.motion.motion_file = (
+            f"{os.path.dirname(__file__)}/motion/G1_Take_102.bvh_60hz.npz"
+        )
         # self.commands.motion.motion_file = f"{os.path.dirname(__file__)}/motion/G1_gangnam_style_V01.bvh_60hz.npz"
         self.commands.motion.anchor_body_name = "torso_link"
         self.commands.motion.body_names = [

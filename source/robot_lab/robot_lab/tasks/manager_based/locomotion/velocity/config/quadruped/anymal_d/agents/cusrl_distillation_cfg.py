@@ -16,7 +16,9 @@ class AnymalDFlatDistillationTrainerCfg(TrainerCfg):
         num_steps_per_update=120,
         actor_factory=cusrl.Actor.Factory(
             backbone_factory=cusrl.Mlp.Factory(
-                hidden_dims=[512, 256, 128], activation_fn="ELU", ends_with_activation=True
+                hidden_dims=[512, 256, 128],
+                activation_fn="ELU",
+                ends_with_activation=True,
             ),
             distribution_factory=cusrl.NormalDist.Factory(),
         ),
@@ -26,7 +28,9 @@ class AnymalDFlatDistillationTrainerCfg(TrainerCfg):
         optimizer_factory=cusrl.OptimizerFactory("AdamW", defaults={"lr": 1.0e-3}),
         sampler=cusrl.AutoMiniBatchSampler(num_epochs=2, num_mini_batches=8),
         hooks=[
-            cusrl.hook.ModuleInitialization(init_actor=False, init_critic=False, distribution_std=0.1),
+            cusrl.hook.ModuleInitialization(
+                init_actor=False, init_critic=False, distribution_std=0.1
+            ),
             cusrl.hook.OnPolicyPreparation(),
             cusrl.hook.PolicyDistillationLoss(""),
             cusrl.hook.GradientClipping(1.0),

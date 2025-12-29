@@ -3,7 +3,9 @@
 
 from isaaclab.utils import configclass
 
-from robot_lab.tasks.manager_based.locomotion.velocity.velocity_env_cfg import LocomotionVelocityRoughEnvCfg
+from robot_lab.tasks.manager_based.locomotion.velocity.velocity_env_cfg import (
+    LocomotionVelocityRoughEnvCfg,
+)
 
 ##
 # Pre-defined configs
@@ -22,8 +24,12 @@ class AnymalDRoughEnvCfg(LocomotionVelocityRoughEnvCfg):
 
         # ------------------------------Sence------------------------------
         self.scene.robot = ANYMAL_D_CFG.replace(prim_path="{ENV_REGEX_NS}/Robot")
-        self.scene.height_scanner.prim_path = "{ENV_REGEX_NS}/Robot/" + self.base_link_name
-        self.scene.height_scanner_base.prim_path = "{ENV_REGEX_NS}/Robot/" + self.base_link_name
+        self.scene.height_scanner.prim_path = (
+            "{ENV_REGEX_NS}/Robot/" + self.base_link_name
+        )
+        self.scene.height_scanner_base.prim_path = (
+            "{ENV_REGEX_NS}/Robot/" + self.base_link_name
+        )
 
         # ------------------------------Observations------------------------------
         self.observations.policy.base_lin_vel.scale = 2.0
@@ -57,12 +63,18 @@ class AnymalDRoughEnvCfg(LocomotionVelocityRoughEnvCfg):
                 "yaw": (-0.5, 0.5),
             },
         }
-        self.events.randomize_rigid_body_mass_base.params["asset_cfg"].body_names = [self.base_link_name]
+        self.events.randomize_rigid_body_mass_base.params["asset_cfg"].body_names = [
+            self.base_link_name
+        ]
         self.events.randomize_rigid_body_mass_others.params["asset_cfg"].body_names = [
             f"^(?!.*{self.base_link_name}).*"
         ]
-        self.events.randomize_com_positions.params["asset_cfg"].body_names = [self.base_link_name]
-        self.events.randomize_apply_external_force_torque.params["asset_cfg"].body_names = [self.base_link_name]
+        self.events.randomize_com_positions.params["asset_cfg"].body_names = [
+            self.base_link_name
+        ]
+        self.events.randomize_apply_external_force_torque.params[
+            "asset_cfg"
+        ].body_names = [self.base_link_name]
 
         # ------------------------------Rewards------------------------------
         # General
@@ -74,9 +86,13 @@ class AnymalDRoughEnvCfg(LocomotionVelocityRoughEnvCfg):
         self.rewards.flat_orientation_l2.weight = 0
         self.rewards.base_height_l2.weight = 0
         self.rewards.base_height_l2.params["target_height"] = 0.35
-        self.rewards.base_height_l2.params["asset_cfg"].body_names = [self.base_link_name]
+        self.rewards.base_height_l2.params["asset_cfg"].body_names = [
+            self.base_link_name
+        ]
         self.rewards.body_lin_acc_l2.weight = 0
-        self.rewards.body_lin_acc_l2.params["asset_cfg"].body_names = [self.base_link_name]
+        self.rewards.body_lin_acc_l2.params["asset_cfg"].body_names = [
+            self.base_link_name
+        ]
 
         # Joint penalties
         self.rewards.joint_torques_l2.weight = -2.5e-5
@@ -95,7 +111,9 @@ class AnymalDRoughEnvCfg(LocomotionVelocityRoughEnvCfg):
         self.rewards.undesired_contacts.weight = -1.0
         self.rewards.undesired_contacts.params["sensor_cfg"].body_names = [".*THIGH"]
         self.rewards.contact_forces.weight = -1.5e-4
-        self.rewards.contact_forces.params["sensor_cfg"].body_names = [self.foot_link_name]
+        self.rewards.contact_forces.params["sensor_cfg"].body_names = [
+            self.foot_link_name
+        ]
 
         # Velocity-tracking rewards
         self.rewards.track_lin_vel_xy_exp.weight = 3.0
@@ -104,13 +122,21 @@ class AnymalDRoughEnvCfg(LocomotionVelocityRoughEnvCfg):
         # Others
         self.rewards.feet_air_time.weight = 0
         self.rewards.feet_air_time.params["threshold"] = 0.5
-        self.rewards.feet_air_time.params["sensor_cfg"].body_names = [self.foot_link_name]
+        self.rewards.feet_air_time.params["sensor_cfg"].body_names = [
+            self.foot_link_name
+        ]
         self.rewards.feet_contact.weight = 0
-        self.rewards.feet_contact.params["sensor_cfg"].body_names = [self.foot_link_name]
+        self.rewards.feet_contact.params["sensor_cfg"].body_names = [
+            self.foot_link_name
+        ]
         self.rewards.feet_contact_without_cmd.weight = 0.1
-        self.rewards.feet_contact_without_cmd.params["sensor_cfg"].body_names = [self.foot_link_name]
+        self.rewards.feet_contact_without_cmd.params["sensor_cfg"].body_names = [
+            self.foot_link_name
+        ]
         self.rewards.feet_stumble.weight = 0
-        self.rewards.feet_stumble.params["sensor_cfg"].body_names = [self.foot_link_name]
+        self.rewards.feet_stumble.params["sensor_cfg"].body_names = [
+            self.foot_link_name
+        ]
         self.rewards.feet_slide.weight = 0
         self.rewards.feet_slide.params["sensor_cfg"].body_names = [self.foot_link_name]
         self.rewards.feet_slide.params["asset_cfg"].body_names = [self.foot_link_name]

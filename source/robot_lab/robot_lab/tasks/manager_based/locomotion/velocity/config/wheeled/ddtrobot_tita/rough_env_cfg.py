@@ -45,11 +45,21 @@ class DDTRobotTitaActionsCfg(ActionsCfg):
     """Action specifications for the MDP."""
 
     joint_pos = mdp.JointPositionActionCfg(
-        asset_name="robot", joint_names=[""], scale=0.25, use_default_offset=True, clip=None, preserve_order=True
+        asset_name="robot",
+        joint_names=[""],
+        scale=0.25,
+        use_default_offset=True,
+        clip=None,
+        preserve_order=True,
     )
 
     joint_vel = mdp.JointVelocityActionCfg(
-        asset_name="robot", joint_names=[""], scale=5.0, use_default_offset=True, clip=None, preserve_order=True
+        asset_name="robot",
+        joint_names=[""],
+        scale=5.0,
+        use_default_offset=True,
+        clip=None,
+        preserve_order=True,
     )
 
 
@@ -58,15 +68,21 @@ class DDTRobotTitaRewardsCfg(RewardsCfg):
     """Reward terms for the MDP."""
 
     joint_vel_wheel_l2 = RewTerm(
-        func=mdp.joint_vel_l2, weight=0.0, params={"asset_cfg": SceneEntityCfg("robot", joint_names="")}
+        func=mdp.joint_vel_l2,
+        weight=0.0,
+        params={"asset_cfg": SceneEntityCfg("robot", joint_names="")},
     )
 
     joint_acc_wheel_l2 = RewTerm(
-        func=mdp.joint_acc_l2, weight=0.0, params={"asset_cfg": SceneEntityCfg("robot", joint_names="")}
+        func=mdp.joint_acc_l2,
+        weight=0.0,
+        params={"asset_cfg": SceneEntityCfg("robot", joint_names="")},
     )
 
     joint_torques_wheel_l2 = RewTerm(
-        func=mdp.joint_torques_l2, weight=0.0, params={"asset_cfg": SceneEntityCfg("robot", joint_names="")}
+        func=mdp.joint_torques_l2,
+        weight=0.0,
+        params={"asset_cfg": SceneEntityCfg("robot", joint_names="")},
     )
 
 
@@ -95,8 +111,12 @@ class DDTRobotTitaRoughEnvCfg(LocomotionVelocityRoughEnvCfg):
 
         # ------------------------------Sence------------------------------
         self.scene.robot = DDTROBOT_TITA_CFG.replace(prim_path="{ENV_REGEX_NS}/Robot")
-        self.scene.height_scanner.prim_path = "{ENV_REGEX_NS}/Robot/" + self.base_link_name
-        self.scene.height_scanner_base.prim_path = "{ENV_REGEX_NS}/Robot/" + self.base_link_name
+        self.scene.height_scanner.prim_path = (
+            "{ENV_REGEX_NS}/Robot/" + self.base_link_name
+        )
+        self.scene.height_scanner_base.prim_path = (
+            "{ENV_REGEX_NS}/Robot/" + self.base_link_name
+        )
         self.scene.terrain.terrain_type = "generator"
         self.scene.terrain.terrain_generator = ROUGH_ROAD_CFG
 
@@ -115,8 +135,12 @@ class DDTRobotTitaRoughEnvCfg(LocomotionVelocityRoughEnvCfg):
         self.observations.policy.joint_vel.scale = 0.05
         self.observations.policy.base_lin_vel = None
         self.observations.policy.height_scan = None
-        self.observations.policy.joint_pos.params["asset_cfg"].joint_names = self.joint_names
-        self.observations.policy.joint_vel.params["asset_cfg"].joint_names = self.joint_names
+        self.observations.policy.joint_pos.params["asset_cfg"].joint_names = (
+            self.joint_names
+        )
+        self.observations.policy.joint_vel.params["asset_cfg"].joint_names = (
+            self.joint_names
+        )
 
         # ------------------------------Actions------------------------------
         # reduce action scale
@@ -149,12 +173,18 @@ class DDTRobotTitaRoughEnvCfg(LocomotionVelocityRoughEnvCfg):
         #         "yaw": (-0.5, 0.5),
         #     },
         # }
-        self.events.randomize_rigid_body_mass_base.params["asset_cfg"].body_names = [self.base_link_name]
+        self.events.randomize_rigid_body_mass_base.params["asset_cfg"].body_names = [
+            self.base_link_name
+        ]
         self.events.randomize_rigid_body_mass_others.params["asset_cfg"].body_names = [
             f"^(?!.*{self.base_link_name}).*"
         ]
-        self.events.randomize_com_positions.params["asset_cfg"].body_names = [self.base_link_name]
-        self.events.randomize_apply_external_force_torque.params["asset_cfg"].body_names = [self.base_link_name]
+        self.events.randomize_com_positions.params["asset_cfg"].body_names = [
+            self.base_link_name
+        ]
+        self.events.randomize_apply_external_force_torque.params[
+            "asset_cfg"
+        ].body_names = [self.base_link_name]
 
         # ------------------------------Rewards------------------------------
         # General
@@ -166,38 +196,60 @@ class DDTRobotTitaRoughEnvCfg(LocomotionVelocityRoughEnvCfg):
         self.rewards.flat_orientation_l2.weight = 0
         self.rewards.base_height_l2.weight = -2.0
         self.rewards.base_height_l2.params["target_height"] = 0.35
-        self.rewards.base_height_l2.params["asset_cfg"].body_names = [self.base_link_name]
+        self.rewards.base_height_l2.params["asset_cfg"].body_names = [
+            self.base_link_name
+        ]
         self.rewards.body_lin_acc_l2.weight = 0
-        self.rewards.body_lin_acc_l2.params["asset_cfg"].body_names = [self.base_link_name]
+        self.rewards.body_lin_acc_l2.params["asset_cfg"].body_names = [
+            self.base_link_name
+        ]
 
         # Joint penalties
         self.rewards.joint_torques_l2.weight = -2.5e-5
-        self.rewards.joint_torques_l2.params["asset_cfg"].joint_names = self.leg_joint_names
+        self.rewards.joint_torques_l2.params["asset_cfg"].joint_names = (
+            self.leg_joint_names
+        )
         self.rewards.joint_torques_wheel_l2.weight = 0
-        self.rewards.joint_torques_wheel_l2.params["asset_cfg"].joint_names = self.wheel_joint_names
+        self.rewards.joint_torques_wheel_l2.params["asset_cfg"].joint_names = (
+            self.wheel_joint_names
+        )
         self.rewards.joint_vel_l2.weight = 0
         self.rewards.joint_vel_l2.params["asset_cfg"].joint_names = self.leg_joint_names
         self.rewards.joint_vel_wheel_l2.weight = 0
-        self.rewards.joint_vel_wheel_l2.params["asset_cfg"].joint_names = self.wheel_joint_names
+        self.rewards.joint_vel_wheel_l2.params["asset_cfg"].joint_names = (
+            self.wheel_joint_names
+        )
         self.rewards.joint_acc_l2.weight = -2.5e-7
         self.rewards.joint_acc_l2.params["asset_cfg"].joint_names = self.leg_joint_names
         self.rewards.joint_acc_wheel_l2.weight = -2.5e-9
-        self.rewards.joint_acc_wheel_l2.params["asset_cfg"].joint_names = self.wheel_joint_names
+        self.rewards.joint_acc_wheel_l2.params["asset_cfg"].joint_names = (
+            self.wheel_joint_names
+        )
         # self.rewards.create_joint_deviation_l1_rewterm("joint_deviation_hip_l1", -0.2, [".*_hip_joint"])
         self.rewards.joint_pos_limits.weight = -1.0
-        self.rewards.joint_pos_limits.params["asset_cfg"].joint_names = self.leg_joint_names
+        self.rewards.joint_pos_limits.params["asset_cfg"].joint_names = (
+            self.leg_joint_names
+        )
         self.rewards.joint_vel_limits.weight = 0
-        self.rewards.joint_vel_limits.params["asset_cfg"].joint_names = self.wheel_joint_names
+        self.rewards.joint_vel_limits.params["asset_cfg"].joint_names = (
+            self.wheel_joint_names
+        )
         self.rewards.joint_power.weight = -2e-5
         self.rewards.joint_power.params["asset_cfg"].joint_names = self.leg_joint_names
         self.rewards.stand_still.weight = -2.0
         self.rewards.stand_still.params["asset_cfg"].joint_names = self.leg_joint_names
         self.rewards.joint_pos_penalty.weight = -0.5
-        self.rewards.joint_pos_penalty.params["asset_cfg"].joint_names = self.leg_joint_names
+        self.rewards.joint_pos_penalty.params["asset_cfg"].joint_names = (
+            self.leg_joint_names
+        )
         self.rewards.joint_pos_penalty.params["velocity_threshold"] = 100
         self.rewards.wheel_vel_penalty.weight = -0.01
-        self.rewards.wheel_vel_penalty.params["sensor_cfg"].body_names = [self.foot_link_name]
-        self.rewards.wheel_vel_penalty.params["asset_cfg"].joint_names = self.wheel_joint_names
+        self.rewards.wheel_vel_penalty.params["sensor_cfg"].body_names = [
+            self.foot_link_name
+        ]
+        self.rewards.wheel_vel_penalty.params["asset_cfg"].joint_names = (
+            self.wheel_joint_names
+        )
         self.rewards.joint_mirror.weight = -0.0
         self.rewards.joint_mirror.params["mirror_joints"] = [
             ["joint_right_leg_(1|2|3)", "joint_left_leg_(1|2|3)"],
@@ -208,9 +260,13 @@ class DDTRobotTitaRoughEnvCfg(LocomotionVelocityRoughEnvCfg):
 
         # Contact sensor
         self.rewards.undesired_contacts.weight = -1.0
-        self.rewards.undesired_contacts.params["sensor_cfg"].body_names = [f"^(?!.*{self.foot_link_name}).*"]
+        self.rewards.undesired_contacts.params["sensor_cfg"].body_names = [
+            f"^(?!.*{self.foot_link_name}).*"
+        ]
         self.rewards.contact_forces.weight = -1.5e-4
-        self.rewards.contact_forces.params["sensor_cfg"].body_names = [self.foot_link_name]
+        self.rewards.contact_forces.params["sensor_cfg"].body_names = [
+            self.foot_link_name
+        ]
 
         # Velocity-tracking rewards
         self.rewards.track_lin_vel_xy_exp.weight = 9.5
@@ -219,13 +275,21 @@ class DDTRobotTitaRoughEnvCfg(LocomotionVelocityRoughEnvCfg):
         # Others
         self.rewards.feet_air_time.weight = 0
         self.rewards.feet_air_time.params["threshold"] = 0.5
-        self.rewards.feet_air_time.params["sensor_cfg"].body_names = [self.foot_link_name]
+        self.rewards.feet_air_time.params["sensor_cfg"].body_names = [
+            self.foot_link_name
+        ]
         self.rewards.feet_contact.weight = 0
-        self.rewards.feet_contact.params["sensor_cfg"].body_names = [self.foot_link_name]
+        self.rewards.feet_contact.params["sensor_cfg"].body_names = [
+            self.foot_link_name
+        ]
         self.rewards.feet_contact_without_cmd.weight = 0.1
-        self.rewards.feet_contact_without_cmd.params["sensor_cfg"].body_names = [self.foot_link_name]
+        self.rewards.feet_contact_without_cmd.params["sensor_cfg"].body_names = [
+            self.foot_link_name
+        ]
         self.rewards.feet_stumble.weight = -0.1
-        self.rewards.feet_stumble.params["sensor_cfg"].body_names = [self.foot_link_name]
+        self.rewards.feet_stumble.params["sensor_cfg"].body_names = [
+            self.foot_link_name
+        ]
         self.rewards.feet_slide.weight = -0.1
         self.rewards.feet_slide.params["sensor_cfg"].body_names = [self.foot_link_name]
         self.rewards.feet_slide.params["asset_cfg"].body_names = [self.foot_link_name]
@@ -234,20 +298,29 @@ class DDTRobotTitaRoughEnvCfg(LocomotionVelocityRoughEnvCfg):
         self.rewards.feet_height.params["asset_cfg"].body_names = [self.foot_link_name]
         self.rewards.feet_height_body.weight = 0
         self.rewards.feet_height_body.params["target_height"] = -0.2
-        self.rewards.feet_height_body.params["asset_cfg"].body_names = [self.foot_link_name]
+        self.rewards.feet_height_body.params["asset_cfg"].body_names = [
+            self.foot_link_name
+        ]
         self.rewards.feet_gait.weight = 0
-        self.rewards.feet_gait.params["synced_feet_pair_names"] = (("joint_left_leg_4", "joint_right_leg_4"),)
+        self.rewards.feet_gait.params["synced_feet_pair_names"] = (
+            ("joint_left_leg_4", "joint_right_leg_4"),
+        )
         self.rewards.upward.weight = 1.0
         self.rewards.feet_distance_y_exp.weight = -1.0
         self.rewards.feet_distance_y_exp.params["stance_width"] = 0.6
-        self.rewards.feet_distance_y_exp.params["asset_cfg"].body_names = [self.foot_link_name]
+        self.rewards.feet_distance_y_exp.params["asset_cfg"].body_names = [
+            self.foot_link_name
+        ]
 
         # If the weight of rewards is 0, set rewards to None
         if self.__class__.__name__ == "DDTRobotTitaRoughEnvCfg":
             self.disable_zero_weight_rewards()
 
         # ------------------------------Terminations------------------------------
-        self.terminations.illegal_contact.params["sensor_cfg"].body_names = [self.base_link_name, ".*_leg_3"]
+        self.terminations.illegal_contact.params["sensor_cfg"].body_names = [
+            self.base_link_name,
+            ".*_leg_3",
+        ]
         # self.terminations.illegal_contact = None
 
         # ------------------------------Curriculums------------------------------

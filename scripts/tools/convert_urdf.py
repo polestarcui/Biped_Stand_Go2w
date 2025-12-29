@@ -39,7 +39,9 @@ import argparse
 from isaaclab.app import AppLauncher
 
 # add argparse arguments
-parser = argparse.ArgumentParser(description="Utility to convert a URDF into USD format.")
+parser = argparse.ArgumentParser(
+    description="Utility to convert a URDF into USD format."
+)
 parser.add_argument("input", type=str, help="The path to the input URDF file.")
 parser.add_argument("output", type=str, help="The path to store the USD file.")
 parser.add_argument(
@@ -48,7 +50,12 @@ parser.add_argument(
     default=False,
     help="Consolidate links that are connected by fixed joints.",
 )
-parser.add_argument("--fix-base", action="store_true", default=False, help="Fix the base to where it is imported.")
+parser.add_argument(
+    "--fix-base",
+    action="store_true",
+    default=False,
+    help="Fix the base to where it is imported.",
+)
 parser.add_argument(
     "--joint-stiffness",
     type=float,

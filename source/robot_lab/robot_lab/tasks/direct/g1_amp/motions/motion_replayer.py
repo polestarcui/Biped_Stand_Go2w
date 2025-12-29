@@ -58,7 +58,9 @@ print(f"motion.num_frames: {motion.num_frames}")
 
 # Find the index for the root body, typically 'pelvis'
 try:
-    print(f"Searching for 'pelvis' in the following list of body names: {motion.body_names}")
+    print(
+        f"Searching for 'pelvis' in the following list of body names: {motion.body_names}"
+    )
     root_idx = motion.body_names.index("pelvis")
     print(f"Found root body 'pelvis' at index: {root_idx}")
 except (ValueError, AttributeError):
@@ -139,9 +141,15 @@ try:
             root_state = torch.cat([root_pos, root_rot, root_vel, root_ang_vel], dim=-1)
 
             # Write to simulation
-            robot.write_root_link_pose_to_sim(root_state[:, :7], torch.tensor([0], device=args_cli.device))
-            robot.write_root_com_velocity_to_sim(root_state[:, 7:], torch.tensor([0], device=args_cli.device))
-            robot.write_joint_state_to_sim(joint_pos, joint_vel, None, torch.tensor([0], device=args_cli.device))
+            robot.write_root_link_pose_to_sim(
+                root_state[:, :7], torch.tensor([0], device=args_cli.device)
+            )
+            robot.write_root_com_velocity_to_sim(
+                root_state[:, 7:], torch.tensor([0], device=args_cli.device)
+            )
+            robot.write_joint_state_to_sim(
+                joint_pos, joint_vel, None, torch.tensor([0], device=args_cli.device)
+            )
 
             # Step simulation (strict dt synchronization)
             scene.update(dt=sim.get_physics_dt())

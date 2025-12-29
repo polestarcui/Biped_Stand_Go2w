@@ -53,7 +53,9 @@ def randomize_rigid_body_inertia(
     inertias = asset.root_physx_view.get_inertias()
 
     # apply randomization on default values
-    inertias[env_ids[:, None], body_ids, :] = asset.data.default_inertia[env_ids[:, None], body_ids, :].clone()
+    inertias[env_ids[:, None], body_ids, :] = asset.data.default_inertia[
+        env_ids[:, None], body_ids, :
+    ].clone()
 
     # randomize each diagonal element (xx, yy, zz -> indices 0, 4, 8)
     for idx in [0, 4, 8]:
@@ -124,7 +126,9 @@ def randomize_com_positions(
             operation,
             distribution,
         )
-        com_offsets[env_ids[:, None], body_ids, dim_idx] = randomized_offset[env_ids[:, None], body_ids]
+        com_offsets[env_ids[:, None], body_ids, dim_idx] = randomized_offset[
+            env_ids[:, None], body_ids
+        ]
 
     # Set the randomized COM offsets into the simulation
     asset.root_physx_view.set_coms(com_offsets, env_ids)
@@ -188,11 +192,17 @@ def _randomize_prop_by_op(
         )
     # perform the operation
     if operation == "add":
-        data[dim_0_ids, dim_1_ids] += dist_fn(*distribution_parameters, (n_dim_0, n_dim_1), device=data.device)
+        data[dim_0_ids, dim_1_ids] += dist_fn(
+            *distribution_parameters, (n_dim_0, n_dim_1), device=data.device
+        )
     elif operation == "scale":
-        data[dim_0_ids, dim_1_ids] *= dist_fn(*distribution_parameters, (n_dim_0, n_dim_1), device=data.device)
+        data[dim_0_ids, dim_1_ids] *= dist_fn(
+            *distribution_parameters, (n_dim_0, n_dim_1), device=data.device
+        )
     elif operation == "abs":
-        data[dim_0_ids, dim_1_ids] = dist_fn(*distribution_parameters, (n_dim_0, n_dim_1), device=data.device)
+        data[dim_0_ids, dim_1_ids] = dist_fn(
+            *distribution_parameters, (n_dim_0, n_dim_1), device=data.device
+        )
     else:
         raise NotImplementedError(
             f"Unknown operation: '{operation}' for property randomization. Please use 'add', 'scale', or 'abs'."
@@ -238,7 +248,9 @@ def reset_root_state_uniform(
         positions = root_states[:, 0:3] + env.scene.env_origins[pit_env_ids]
         orientations = root_states[:, 3:7]
         velocities = torch.zeros_like(root_states[:, 7:13])
-        asset.write_root_pose_to_sim(torch.cat([positions, orientations], dim=-1), env_ids=pit_env_ids)
+        asset.write_root_pose_to_sim(
+            torch.cat([positions, orientations], dim=-1), env_ids=pit_env_ids
+        )
         asset.write_root_velocity_to_sim(velocities, env_ids=pit_env_ids)
 
     # Reset non-pit environments with random perturbations
@@ -246,17 +258,29 @@ def reset_root_state_uniform(
         root_states = asset.data.default_root_state[non_pit_env_ids].clone()
 
         # poses
-        range_list = [pose_range.get(key, (0.0, 0.0)) for key in ["x", "y", "z", "roll", "pitch", "yaw"]]
+        range_list = [
+            pose_range.get(key, (0.0, 0.0))
+            for key in ["x", "y", "z", "roll", "pitch", "yaw"]
+        ]
         ranges = torch.tensor(range_list, device=asset.device)
         rand_samples = math_utils.sample_uniform(
             ranges[:, 0], ranges[:, 1], (len(non_pit_env_ids), 6), device=asset.device
         )
 
-        positions = root_states[:, 0:3] + env.scene.env_origins[non_pit_env_ids] + rand_samples[:, 0:3]
-        orientations_delta = math_utils.quat_from_euler_xyz(rand_samples[:, 3], rand_samples[:, 4], rand_samples[:, 5])
+        positions = (
+            root_states[:, 0:3]
+            + env.scene.env_origins[non_pit_env_ids]
+            + rand_samples[:, 0:3]
+        )
+        orientations_delta = math_utils.quat_from_euler_xyz(
+            rand_samples[:, 3], rand_samples[:, 4], rand_samples[:, 5]
+        )
         orientations = math_utils.quat_mul(root_states[:, 3:7], orientations_delta)
         # velocities
-        range_list = [velocity_range.get(key, (0.0, 0.0)) for key in ["x", "y", "z", "roll", "pitch", "yaw"]]
+        range_list = [
+            velocity_range.get(key, (0.0, 0.0))
+            for key in ["x", "y", "z", "roll", "pitch", "yaw"]
+        ]
         ranges = torch.tensor(range_list, device=asset.device)
         rand_samples = math_utils.sample_uniform(
             ranges[:, 0], ranges[:, 1], (len(non_pit_env_ids), 6), device=asset.device
@@ -265,5 +289,7 @@ def reset_root_state_uniform(
         velocities = root_states[:, 7:13] + rand_samples
 
         # set into the physics simulation
-        asset.write_root_pose_to_sim(torch.cat([positions, orientations], dim=-1), env_ids=non_pit_env_ids)
+        asset.write_root_pose_to_sim(
+            torch.cat([positions, orientations], dim=-1), env_ids=non_pit_env_ids
+        )
         asset.write_root_velocity_to_sim(velocities, env_ids=non_pit_env_ids)

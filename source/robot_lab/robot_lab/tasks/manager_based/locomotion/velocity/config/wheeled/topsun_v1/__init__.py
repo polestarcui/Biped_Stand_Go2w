@@ -4,9 +4,14 @@
 import gymnasium as gym
 
 import robot_lab.tasks.manager_based.locomotion.velocity.config.wheeled.topsun_v1.agents as agents
+
 # 引入配置类
-from robot_lab.tasks.manager_based.locomotion.velocity.config.wheeled.topsun_v1.flat_env_cfg import TopsunFlatEnvCfg
-from robot_lab.tasks.manager_based.locomotion.velocity.config.wheeled.topsun_v1.rough_env_cfg import TopsunRoughEnvCfg
+from robot_lab.tasks.manager_based.locomotion.velocity.config.wheeled.topsun_v1.flat_env_cfg import (
+    TopsunFlatEnvCfg,
+)
+from robot_lab.tasks.manager_based.locomotion.velocity.config.wheeled.topsun_v1.rough_env_cfg import (
+    TopsunRoughEnvCfg,
+)
 
 ##
 # Register Gym environments.
@@ -22,7 +27,6 @@ gym.register(
         "env_cfg_entry_point": f"{__name__}.flat_env_cfg:TopsunFlatEnvCfg",
         # 你的平地 PPO 配置类
         "rsl_rl_cfg_entry_point": f"{agents.__name__}.rsl_rl_ppo_cfg:TopsunFlatPPORunnerCfg",
-     
     },
 )
 
