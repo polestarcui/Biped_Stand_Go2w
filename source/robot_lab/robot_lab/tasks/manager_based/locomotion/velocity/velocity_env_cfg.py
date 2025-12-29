@@ -27,7 +27,8 @@ from isaaclab.terrains import TerrainImporterCfg
 from isaaclab.utils import configclass
 from isaaclab.utils.assets import ISAAC_NUCLEUS_DIR, ISAACLAB_NUCLEUS_DIR
 from isaaclab.utils.noise import AdditiveUniformNoiseCfg as Unoise
-
+import torch
+import isaaclab.envs.mdp as lab_mdp
 import robot_lab.tasks.manager_based.locomotion.velocity.mdp as mdp
 
 ##
@@ -85,6 +86,33 @@ class MySceneCfg(InteractiveSceneCfg):
         debug_vis=False,
         mesh_prim_paths=["/World/ground"],
     )
+
+    depth_camera = RayCasterCfg(
+            prim_path="{ENV_REGEX_NS}/Robot/base_link",
+            update_period=0.1,
+            offset=RayCasterCfg.OffsetCfg(
+                pos=(0.2, 0.0, 0.1),
+                rot=(1.0, 0.0, 0.0, 0.0),
+            ),
+            
+            pattern_cfg=patterns.PinholeCameraPatternCfg(
+              
+                func=my_pinhole_pattern, 
+                
+                focal_length=24.0, 
+                horizontal_aperture=20.955, 
+                height=80, 
+                width=60,
+            ),
+            max_distance=3.0,
+            attach_yaw_only=False,
+            mesh_prim_paths=["/World/ground"],
+            
+         
+            debug_vis=False, 
+        )
+
+
     contact_forces = ContactSensorCfg(
         prim_path="{ENV_REGEX_NS}/Robot/.*", history_length=3, track_air_time=True
     )
@@ -198,13 +226,13 @@ class ObservationsCfg:
             clip=(-100.0, 100.0),
             scale=1.0,
         )
-        height_scan = ObsTerm(
-            func=mdp.height_scan,
-            params={"sensor_cfg": SceneEntityCfg("height_scanner")},
-            noise=Unoise(n_min=-0.1, n_max=0.1),
-            clip=(-1.0, 1.0),
-            scale=1.0,
-        )
+        # height_scan = ObsTerm(
+        #     func=mdp.height_scan,
+        #     params={"sensor_cfg": SceneEntityCfg("height_scanner")},
+        #     noise=Unoise(n_min=-0.1, n_max=0.1),
+        #     clip=(-1.0, 1.0),
+        #     scale=1.0,
+        # )
 
         def __post_init__(self):
             self.enable_corruption = True
@@ -275,18 +303,20 @@ class ObservationsCfg:
         #     clip=(-1.0, 1.0),
         #     scale=1.0,
         # )
-
+        
+        depth_image = ObsTerm(
+            func=lab_mdp.height_scan,
+            params={
+                "sensor_cfg": SceneEntityCfg("depth_camera"),                        
+            },
+            scale=1.0 / 3.0,   # 归一化处理
+            clip=(0.0, 3.0),   # 裁剪范围
+            history_length=3,  # 历史帧数
+        )
         def __post_init__(self):
             self.enable_corruption = True
             self.concatenate_terms = True
 
-    @configclass
-    class MyVisualHistCfg(ObsGroup):
-
-        def __post_init__(self):
-            self.enable_corruption = True
-            self.concatenate_terms = True
-            self.history_length = 3
 
     # @configclass
     # class HistoryCfg(ObsGroup):
@@ -369,7 +399,7 @@ class ObservationsCfg:
         #     clip=(-100, 100),
         #     scale=0.01,
         # )
-
+      
         def __post_init__(self):
             self.enable_corruption = False
             self.concatenate_terms = True

@@ -93,26 +93,26 @@ class TopsunV1RoughEnvCfg(LocomotionVelocityRoughEnvCfg):
         )
         # if self.scene.height_scanner_critic is not None:
         #      self.scene.height_scanner_critic.prim_path = "{ENV_REGEX_NS}/Robot/" + self.base_link_name
-        self.scene.depth_camera = CameraCfg(
-            prim_path="{ENV_REGEX_NS}/Robot/" + self.base_link_name + "/front_cam",
-            update_period=0.2,
-            height=90,
-            width=90,
-            data_types=["distance_to_image_plane"],
-            spawn=PinholeCameraCfg(
-                focal_length=24.0,
-                focus_distance=400.0,
-                horizontal_aperture=20.955,
-                clipping_range=(0.1, 20.0),
-            ),
-            offset=CameraCfg.OffsetCfg(
-                pos=(0.3, 0.0, 0.03),
-                # rot=(0.5, -0.5, 0.5, -0.5),  # front
-                rot=(0.35355, -0.61235, 0.61235, -0.35355),  # 30 degree
-                # rot=(0.2706, -0.6533, 0.6533, -0.2706),  # 45 degree
-                # rot=(0.1830, -0.6830, 0.6830, -0.1830),  # 60 degree
-            ),
-        )
+        # self.scene.depth_camera = CameraCfg(
+        #     prim_path="{ENV_REGEX_NS}/Robot/" + self.base_link_name + "/front_cam",
+        #     update_period=0.2,
+        #     height=90,
+        #     width=90,
+        #     data_types=["distance_to_image_plane"],
+        #     spawn=PinholeCameraCfg(
+        #         focal_length=24.0,
+        #         focus_distance=400.0,
+        #         horizontal_aperture=20.955,
+        #         clipping_range=(0.1, 20.0),
+        #     ),
+        #     offset=CameraCfg.OffsetCfg(
+        #         pos=(0.3, 0.0, 0.03),
+        #         # rot=(0.5, -0.5, 0.5, -0.5),  # front
+        #         rot=(0.35355, -0.61235, 0.61235, -0.35355),  # 30 degree
+        #         # rot=(0.2706, -0.6533, 0.6533, -0.2706),  # 45 degree
+        #         # rot=(0.1830, -0.6830, 0.6830, -0.1830),  # 60 degree
+        #     ),
+        # )
         # ------------------------------Observations------------------------------
         self.observations.policy.joint_pos.func = mdp.joint_pos_rel_without_wheel
         self.observations.policy.joint_pos.params["wheel_asset_cfg"] = SceneEntityCfg(
@@ -128,16 +128,16 @@ class TopsunV1RoughEnvCfg(LocomotionVelocityRoughEnvCfg):
         self.observations.policy.joint_vel.scale = 0.05
         self.observations.policy.base_lin_vel = None
         self.observations.policy.height_scan = None
-        self.observations.history.depth_image = ObservationTermCfg(
-            func=mdp.my_image,
-            params={
-                "sensor_cfg": SceneEntityCfg("depth_camera"),
-                "data_type": "distance_to_image_plane",
-            },
-            scale=1.0,
-            clip=(0.0, 10.0),
-            history_length=3,
-        )
+        # self.observations.history.depth_image = ObservationTermCfg(
+        #     func=mdp.my_image,
+        #     params={
+        #         "sensor_cfg": SceneEntityCfg("depth_camera"),
+        #         "data_type": "distance_to_image_plane",
+        #     },
+        #     scale=1.0,
+        #     clip=(0.0, 10.0),
+        #     history_length=3,
+        # )
         self.observations.policy.joint_pos.params["asset_cfg"].joint_names = (
             self.joint_names
         )
