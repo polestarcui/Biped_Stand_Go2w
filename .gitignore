@@ -38,3 +38,34 @@ _build
 
 # LSP
 pyrightconfig.json
+build/
+**/build/
+*.o
+*.so
+*.a
+*.log
+__pycache__/
+.DS_Store
+.vscode/
+.idea/
+# logs
+logs/
+**/logs/
+
+# build
+build/
+**/build/
+
+# binaries
+*.o
+*.so
+*.a
+
+# cache
+__pycache__/
+*.pyc
+
+# editor
+.vscode/
+.idea/
+.DS_Store

@@ -1,10 +1,4 @@
-# Copyright (c) 2024-2025 Ziqi Fan
-# SPDX-License-Identifier: Apache-2.0
 
-# Copyright (c) 2022-2025, The Isaac Lab Project Developers.
-# All rights reserved.
-#
-# SPDX-License-Identifier: BSD-3-Clause
 
 import inspect
 import math
@@ -27,7 +21,8 @@ from isaaclab.terrains import TerrainImporterCfg
 from isaaclab.utils import configclass
 from isaaclab.utils.assets import ISAAC_NUCLEUS_DIR, ISAACLAB_NUCLEUS_DIR
 from isaaclab.utils.noise import AdditiveUniformNoiseCfg as Unoise
-
+import torch
+import isaaclab.envs.mdp as lab_mdp
 import robot_lab.tasks.manager_based.locomotion.velocity.mdp as mdp
 
 ##
@@ -40,7 +35,39 @@ from isaaclab.terrains.config.rough import ROUGH_TERRAINS_CFG  # isort: skip
 # Scene definition
 ##
 
+# def my_pinhole_pattern(cfg, device):
+#     """自定义的针孔相机射线生成器"""
+#     # 1. 获取参数
+#     focal_length = cfg.focal_length
+#     horiz_aperture = cfg.horizontal_aperture
+#     width = cfg.width
+#     height = cfg.height
 
+#     # 2. 计算焦距 (像素单位)
+#     # sensor_size / width = focal_length_mm / focal_length_px
+#     f_px = (focal_length / horiz_aperture) * width
+    
+#     # 3. 生成像素网格 (u, v)
+#     # 注意：Isaac Lab 坐标系通常 X 为前方 (深度方向)
+#     # 我们生成标准的针孔透视射线
+#     u = torch.arange(0, width, device=device, dtype=torch.float32) - (width / 2.0)
+#     v = torch.arange(0, height, device=device, dtype=torch.float32) - (height / 2.0)
+#     v_grid, u_grid = torch.meshgrid(v, u, indexing='ij') # v是行(高), u是列(宽)
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          
+#     x = torch.full_like(u_grid, f_px)
+#     y = -u_grid 
+#     z = -v_grid 
+    
+#     # 堆叠成 (N, 3)
+#     directions = torch.stack([x, y, z], dim=-1).reshape(-1, 3)
+    
+#     # 归一化
+#     directions = directions / torch.norm(directions, dim=-1, keepdim=True)
+    
+#     # 起点全是 (0,0,0)
+#     starts = torch.zeros_like(directions)
+    
+#     return starts, directions
 @configclass
 class MySceneCfg(InteractiveSceneCfg):
     """Configuration for the terrain scene with a legged robot."""
@@ -85,7 +112,36 @@ class MySceneCfg(InteractiveSceneCfg):
         debug_vis=False,
         mesh_prim_paths=["/World/ground"],
     )
-    contact_forces = ContactSensorCfg(prim_path="{ENV_REGEX_NS}/Robot/.*", history_length=3, track_air_time=True)
+
+    # depth_camera = RayCasterCfg(
+    #         prim_path="{ENV_REGEX_NS}/Robot/base_link",
+    #         update_period=0.1,
+    #         offset=RayCasterCfg.OffsetCfg(
+    #             pos=(0.2, 0.0, 0.1),
+    #             rot=(1.0, 0.0, 0.0, 0.0),
+    #         ),
+            
+    #         pattern_cfg=patterns.PinholeCameraPatternCfg(
+              
+    #             func=my_pinhole_pattern, 
+                
+    #             focal_length=24.0, 
+    #             horizontal_aperture=20.955, 
+    #             height=90, 
+    #             width=90,
+    #         ),
+    #         max_distance=3.0,
+    #         attach_yaw_only=False,
+    #         mesh_prim_paths=["/World/ground"],
+            
+         
+    #         debug_vis=True, 
+    #     )
+
+
+    contact_forces = ContactSensorCfg(
+        prim_path="{ENV_REGEX_NS}/Robot/.*", history_length=3, track_air_time=True
+    )
     # lights
     sky_light = AssetBaseCfg(
         prim_path="/World/skyLight",
@@ -114,7 +170,10 @@ class CommandsCfg:
         heading_control_stiffness=0.5,
         debug_vis=True,
         ranges=mdp.UniformThresholdVelocityCommandCfg.Ranges(
-            lin_vel_x=(-1.0, 1.0), lin_vel_y=(-1.0, 1.0), ang_vel_z=(-1.0, 1.0), heading=(-math.pi, math.pi)
+            lin_vel_x=(-1.0, 1.0),
+            lin_vel_y=(-1.0, 1.0),
+            ang_vel_z=(-1.0, 1.0),
+            heading=(-math.pi, math.pi),
         ),
     )
 
@@ -124,7 +183,12 @@ class ActionsCfg:
     """Action specifications for the MDP."""
 
     joint_pos = mdp.JointPositionActionCfg(
-        asset_name="robot", joint_names=[".*"], scale=0.5, use_default_offset=True, clip=None, preserve_order=True
+        asset_name="robot",
+        joint_names=[".*"],
+        scale=0.5,
+        use_default_offset=True,
+        clip=None,
+        preserve_order=True,
     )
 
 
@@ -163,14 +227,22 @@ class ObservationsCfg:
         )
         joint_pos = ObsTerm(
             func=mdp.joint_pos_rel,
-            params={"asset_cfg": SceneEntityCfg("robot", joint_names=".*", preserve_order=True)},
+            params={
+                "asset_cfg": SceneEntityCfg(
+                    "robot", joint_names=".*", preserve_order=True
+                )
+            },
             noise=Unoise(n_min=-0.01, n_max=0.01),
             clip=(-100.0, 100.0),
             scale=1.0,
         )
         joint_vel = ObsTerm(
             func=mdp.joint_vel_rel,
-            params={"asset_cfg": SceneEntityCfg("robot", joint_names=".*", preserve_order=True)},
+            params={
+                "asset_cfg": SceneEntityCfg(
+                    "robot", joint_names=".*", preserve_order=True
+                )
+            },
             noise=Unoise(n_min=-1.5, n_max=1.5),
             clip=(-100.0, 100.0),
             scale=1.0,
@@ -180,17 +252,116 @@ class ObservationsCfg:
             clip=(-100.0, 100.0),
             scale=1.0,
         )
-        height_scan = ObsTerm(
-            func=mdp.height_scan,
-            params={"sensor_cfg": SceneEntityCfg("height_scanner")},
-            noise=Unoise(n_min=-0.1, n_max=0.1),
-            clip=(-1.0, 1.0),
-            scale=1.0,
-        )
+        # height_scan = ObsTerm(
+        #     func=mdp.height_scan,
+        #     params={"sensor_cfg": SceneEntityCfg("height_scanner")},
+        #     noise=Unoise(n_min=-0.1, n_max=0.1),
+        #     clip=(-1.0, 1.0),
+        #     scale=1.0,
+        # )
 
         def __post_init__(self):
             self.enable_corruption = True
             self.concatenate_terms = True
+
+    # @configclass
+    # class MyProprioHistCfg(ObsGroup):
+    #     # observation terms (order preserved)
+    #     base_lin_vel = ObsTerm(
+    #         func=mdp.base_lin_vel,
+    #         noise=Unoise(n_min=-0.1, n_max=0.1),
+    #         clip=(-100.0, 100.0),
+    #         scale=1.0,
+    #         history_length=11,
+    #     )
+    #     base_ang_vel = ObsTerm(
+    #         func=mdp.base_ang_vel,
+    #         noise=Unoise(n_min=-0.2, n_max=0.2),
+    #         clip=(-100.0, 100.0),
+    #         scale=1.0,
+    #         history_length=11,
+    #     )
+    #     projected_gravity = ObsTerm(
+    #         func=mdp.projected_gravity,
+    #         noise=Unoise(n_min=-0.05, n_max=0.05),
+    #         clip=(-100.0, 100.0),
+    #         scale=1.0,
+    #         history_length=11,
+    #     )
+    #     velocity_commands = ObsTerm(
+    #         func=mdp.generated_commands,
+    #         params={"command_name": "base_velocity"},
+    #         clip=(-100.0, 100.0),
+    #         scale=1.0,
+    #         history_length=11,
+    #     )
+    #     joint_pos = ObsTerm(
+    #         func=mdp.joint_pos_rel,
+    #         params={
+    #             "asset_cfg": SceneEntityCfg(
+    #                 "robot", joint_names=".*", preserve_order=True
+    #             )
+    #         },
+    #         noise=Unoise(n_min=-0.01, n_max=0.01),
+    #         clip=(-100.0, 100.0),
+    #         scale=1.0,
+    #         history_length=11,
+    #     )
+    #     joint_vel = ObsTerm(
+    #         func=mdp.joint_vel_rel,
+    #         params={
+    #             "asset_cfg": SceneEntityCfg(
+    #                 "robot", joint_names=".*", preserve_order=True
+    #             )
+    #         },
+    #         noise=Unoise(n_min=-1.5, n_max=1.5),
+    #         clip=(-100.0, 100.0),
+    #         scale=1.0,
+    #         history_length=11,
+    #     )
+    #     actions = ObsTerm(
+    #         func=mdp.last_action, clip=(-100.0, 100.0), scale=1.0, history_length=11
+    #     )
+    #     # height_scan = ObsTerm(
+    #     #     func=mdp.height_scan,
+    #     #     params={"sensor_cfg": SceneEntityCfg("height_scanner")},
+    #     #     noise=Unoise(n_min=-0.1, n_max=0.1),
+    #     #     clip=(-1.0, 1.0),
+    #     #     scale=1.0,
+    #     # )
+        
+    #     depth_image = ObsTerm(
+    #         func=lab_mdp.height_scan,
+    #         params={
+    #             "sensor_cfg": SceneEntityCfg("depth_camera"),                        
+    #         },
+    #         scale=1.0 / 3.0,   # 归一化处理
+    #         clip=(0.0, 3.0),   # 裁剪范围
+    #         history_length=3,  # 历史帧数
+    #     )
+    #     def __post_init__(self):
+    #         self.enable_corruption = True
+    #         self.concatenate_terms = True
+
+
+    # @configclass
+    # class HistoryCfg(ObsGroup):
+    #     """Exteroception observations for policy group."""
+    #     depth_image = ObsTerm(
+    #         func=mdp.random_obs,
+    #         params={"shape": (1, 90, 90)},
+    #         history_length=3,
+    #     )
+
+    #     temporal_proprioceptive_obs = ObsTerm(
+    #         func=mdp.random_obs,
+    #         params={"shape": [256]},
+    #         history_length=11,
+    #     )
+
+    #     def __post_init__(self):
+    #         self.enable_corruption = True
+    #         self.concatenate_terms = True
 
     @configclass
     class CriticCfg(ObsGroup):
@@ -220,13 +391,21 @@ class ObservationsCfg:
         )
         joint_pos = ObsTerm(
             func=mdp.joint_pos_rel,
-            params={"asset_cfg": SceneEntityCfg("robot", joint_names=".*", preserve_order=True)},
+            params={
+                "asset_cfg": SceneEntityCfg(
+                    "robot", joint_names=".*", preserve_order=True
+                )
+            },
             clip=(-100.0, 100.0),
             scale=1.0,
         )
         joint_vel = ObsTerm(
             func=mdp.joint_vel_rel,
-            params={"asset_cfg": SceneEntityCfg("robot", joint_names=".*", preserve_order=True)},
+            params={
+                "asset_cfg": SceneEntityCfg(
+                    "robot", joint_names=".*", preserve_order=True
+                )
+            },
             clip=(-100.0, 100.0),
             scale=1.0,
         )
@@ -246,7 +425,7 @@ class ObservationsCfg:
         #     clip=(-100, 100),
         #     scale=0.01,
         # )
-
+      
         def __post_init__(self):
             self.enable_corruption = False
             self.concatenate_terms = True
@@ -254,6 +433,7 @@ class ObservationsCfg:
     # observation groups
     policy: PolicyCfg = PolicyCfg()
     critic: CriticCfg = CriticCfg()
+    # history: MyProprioHistCfg = MyProprioHistCfg()
 
 
 @configclass
@@ -401,30 +581,43 @@ class RewardsCfg:
 
     # Joint penalties
     joint_torques_l2 = RewTerm(
-        func=mdp.joint_torques_l2, weight=0.0, params={"asset_cfg": SceneEntityCfg("robot", joint_names=".*")}
+        func=mdp.joint_torques_l2,
+        weight=0.0,
+        params={"asset_cfg": SceneEntityCfg("robot", joint_names=".*")},
     )
     joint_vel_l2 = RewTerm(
-        func=mdp.joint_vel_l2, weight=0.0, params={"asset_cfg": SceneEntityCfg("robot", joint_names=".*")}
+        func=mdp.joint_vel_l2,
+        weight=0.0,
+        params={"asset_cfg": SceneEntityCfg("robot", joint_names=".*")},
     )
     joint_acc_l2 = RewTerm(
-        func=mdp.joint_acc_l2, weight=0.0, params={"asset_cfg": SceneEntityCfg("robot", joint_names=".*")}
+        func=mdp.joint_acc_l2,
+        weight=0.0,
+        params={"asset_cfg": SceneEntityCfg("robot", joint_names=".*")},
     )
 
     def create_joint_deviation_l1_rewterm(self, attr_name, weight, joint_names_pattern):
         rew_term = RewTerm(
             func=mdp.joint_deviation_l1,
             weight=weight,
-            params={"asset_cfg": SceneEntityCfg("robot", joint_names=joint_names_pattern)},
+            params={
+                "asset_cfg": SceneEntityCfg("robot", joint_names=joint_names_pattern)
+            },
         )
         setattr(self, attr_name, rew_term)
 
     joint_pos_limits = RewTerm(
-        func=mdp.joint_pos_limits, weight=0.0, params={"asset_cfg": SceneEntityCfg("robot", joint_names=".*")}
+        func=mdp.joint_pos_limits,
+        weight=0.0,
+        params={"asset_cfg": SceneEntityCfg("robot", joint_names=".*")},
     )
     joint_vel_limits = RewTerm(
         func=mdp.joint_vel_limits,
         weight=0.0,
-        params={"asset_cfg": SceneEntityCfg("robot", joint_names=".*"), "soft_ratio": 1.0},
+        params={
+            "asset_cfg": SceneEntityCfg("robot", joint_names=".*"),
+            "soft_ratio": 1.0,
+        },
     )
     joint_power = RewTerm(
         func=mdp.joint_power,
@@ -493,7 +686,12 @@ class RewardsCfg:
             "asset_cfg": SceneEntityCfg("robot"),
             "joint_groups": [
                 ["FR_hip_joint", "FL_hip_joint", "RL_hip_joint", "RR_hip_joint"],
-                ["FR_thigh_joint", "FL_thigh_joint", "RL_thigh_joint", "RR_thigh_joint"],
+                [
+                    "FR_thigh_joint",
+                    "FL_thigh_joint",
+                    "RL_thigh_joint",
+                    "RR_thigh_joint",
+                ],
                 ["FR_calf_joint", "FL_calf_joint", "RL_calf_joint", "RR_calf_joint"],
             ],
         },
@@ -521,15 +719,22 @@ class RewardsCfg:
     contact_forces = RewTerm(
         func=mdp.contact_forces,
         weight=0.0,
-        params={"sensor_cfg": SceneEntityCfg("contact_forces", body_names=""), "threshold": 100.0},
+        params={
+            "sensor_cfg": SceneEntityCfg("contact_forces", body_names=""),
+            "threshold": 100.0,
+        },
     )
 
     # Velocity-tracking rewards
     track_lin_vel_xy_exp = RewTerm(
-        func=mdp.track_lin_vel_xy_exp, weight=0.0, params={"command_name": "base_velocity", "std": math.sqrt(0.25)}
+        func=mdp.track_lin_vel_xy_exp,
+        weight=0.0,
+        params={"command_name": "base_velocity", "std": math.sqrt(0.25)},
     )
     track_ang_vel_z_exp = RewTerm(
-        func=mdp.track_ang_vel_z_exp, weight=0.0, params={"command_name": "base_velocity", "std": math.sqrt(0.25)}
+        func=mdp.track_ang_vel_z_exp,
+        weight=0.0,
+        params={"command_name": "base_velocity", "std": math.sqrt(0.25)},
     )
 
     # Others
@@ -662,7 +867,10 @@ class TerminationsCfg:
     # Contact sensor
     illegal_contact = DoneTerm(
         func=mdp.illegal_contact,
-        params={"sensor_cfg": SceneEntityCfg("contact_forces", body_names=""), "threshold": 1.0},
+        params={
+            "sensor_cfg": SceneEntityCfg("contact_forces", body_names=""),
+            "threshold": 1.0,
+        },
     )
 
 
@@ -745,7 +953,9 @@ class LocomotionVelocityRoughEnvCfg(ManagerBasedRLEnvCfg):
                     setattr(self.rewards, attr, None)
 
 
-def create_obsgroup_class(class_name, terms, enable_corruption=False, concatenate_terms=True):
+def create_obsgroup_class(
+    class_name, terms, enable_corruption=False, concatenate_terms=True
+):
     """
     Dynamically create and register a ObsGroup class based on the given configuration terms.
 
