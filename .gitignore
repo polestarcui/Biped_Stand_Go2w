@@ -80,3 +80,13 @@ __pycache__/
 # large meshes (optional)
 *.stl
 *.dae
+
+# Large ML artifacts (do not commit)
+*.pt
+*.pth
+*.ckpt
+*.onnx
+
+# logs
+logs/
+**/logs/
