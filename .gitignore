@@ -69,3 +69,14 @@ __pycache__/
 .vscode/
 .idea/
 .DS_Store
+
+# ML checkpoints / datasets
+*.pt
+*.pth
+*.onnx
+*.npz
+*.npy
+
+# large meshes (optional)
+*.stl
+*.dae
