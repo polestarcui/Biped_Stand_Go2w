@@ -1,8 +1,3 @@
-# Copyright (c) 2021-2025, ETH Zurich and NVIDIA CORPORATION
-# All rights reserved.
-#
-# SPDX-License-Identifier: BSD-3-Clause
-
 from __future__ import annotations
 
 import torch
@@ -90,7 +85,6 @@ class ResNet5(nn.Module):
         self.fc = nn.Linear(base_channels * 2, out_dim)
 
     def forward(self, x):
-
         B = x.shape[0]
         device = next(self.parameters()).device
         return torch.randn(x.shape[0], 32, device=device)
@@ -116,65 +110,134 @@ class ResNet5(nn.Module):
 
 
 class CNN(nn.Module):
-    def __init__(self, out_dim: int = 32):
+    def __init__(self):
         super().__init__()
-        self.conv1 = nn.Conv2d(1, 16, kernel_size=3, stride=2, padding=1)  # H/2
-        self.conv2 = nn.Conv2d(16, 32, kernel_size=3, stride=2, padding=1)  # H/4
-        self.conv3 = nn.Conv2d(32, 64, kernel_size=3, stride=2, padding=1)  # H/8
-        self.pool = nn.AdaptiveAvgPool2d((1, 1))
-        self.fc = nn.Linear(64, out_dim)
+        self.net = nn.Sequential(
+            nn.Conv2d(2, 32, 3, stride=3, padding=1),  # 90 -> 30
+            nn.ReLU(inplace=True),
+            nn.Conv2d(32, 64, 3, stride=2, padding=1),  # 30 -> 15
+            nn.ReLU(inplace=True),
+            nn.Conv2d(64, 128, 3, stride=2, padding=1),  # 15 -> 8
+            nn.ReLU(inplace=True),
+            nn.Conv2d(128, 128, 3, stride=2, padding=1),  # 8 -> 4
+        )
 
     def forward(self, x):
-        # x: (N,1,H,W)
-        x = F.relu(self.conv1(x))
-        x = F.relu(self.conv2(x))
-        x = F.relu(self.conv3(x))
-        x = self.pool(x).flatten(1)  # (N,64)
-        x = self.fc(x)  # (N,out_dim)
-        return x
+        return self.net(x)
+
+
+class VAE(nn.Module):
+    def __init__(self, input_dim=128, hidden_dim=256, z_dim=32):
+        super().__init__()
+        self.input_dim = input_dim
+        self.z_dim = z_dim
+
+        # Encoder: x -> hidden -> (mu, logvar)
+        self.enc = nn.Sequential(
+            nn.Linear(input_dim, hidden_dim),
+            nn.ReLU(inplace=True),
+            nn.Linear(hidden_dim, hidden_dim),
+            nn.ReLU(inplace=True),
+        )
+        self.fc_mu = nn.Linear(hidden_dim, z_dim)
+        self.fc_logvar = nn.Linear(hidden_dim, z_dim)
+
+        # Decoder: z -> hidden -> x_hat
+        self.dec = nn.Sequential(
+            nn.Linear(z_dim, hidden_dim),
+            nn.ReLU(inplace=True),
+            nn.Linear(hidden_dim, hidden_dim),
+            nn.ReLU(inplace=True),
+            nn.Linear(hidden_dim, input_dim),
+            # 如果你的输入向量已归一化到[0,1]，就开 Sigmoid；否则注释掉
+            # nn.Sigmoid(),
+        )
+
+    def encode(self, x):
+        # 支持 (B,128) 或 (B,1,128)
+        x = x.view(x.size(0), -1)  # -> (B,128)
+        h = self.enc(x)
+        mu = self.fc_mu(h)
+        logvar = self.fc_logvar(h)
+        return mu, logvar
+
+    def reparameterize(self, mu, logvar):
+        std = torch.exp(0.5 * logvar)
+        eps = torch.randn_like(std)
+        return mu + eps * std
+
+    def decode(self, z):
+        return self.dec(z)  # (B,128)
+
+    def forward(self, x):
+        mu, logvar = self.encode(x)
+        z = self.reparameterize(mu, logvar)
+        x_hat = self.decode(z)
+        return x_hat#, mu, logvar
+
 
 
 class Estimator(nn.Module):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.mlp = MLP(hiscfg.obs[1], 32, [64])
-        self.cnn = CNN(32)
-        encoder_layer = nn.TransformerEncoderLayer(d_model=32, nhead=2)
+        self.mlp = MLP((hiscfg.obs[0] - 1) * hiscfg.obs[1], 128, [64])
+        self.cnn = CNN()
+        encoder_layer = nn.TransformerEncoderLayer(d_model=128, nhead=2)
         self.transformer = nn.TransformerEncoder(encoder_layer, num_layers=2)
-        self.gru = nn.GRU(input_size=32, hidden_size=16, num_layers=2, batch_first=True)
+        self.gru = nn.GRU(input_size=128, hidden_size=16, num_layers=2, batch_first=True)
         self.mlp_decoder_o = MLP(51, 57, [16])
         self.mlp_decoder_m = MLP(16, 187, [16])
         self.mlp_vt = MLP(16, 3, [32])
         self.mlp_ht = MLP(16, 16, [32])
-        self.mlp_zt = MLP(16, 16, [32])
+        self.vae_zt = VAE(16, 32)
         self.mlp_ztm = MLP(16, 16, [32])
 
     def forward(self, x):
-        num_env = x.shape[0]
-        depth_image_end = (
-            (hiscfg.depth_image[0] - 1)
-            * hiscfg.depth_image[1]
-            * hiscfg.depth_image[2]
-            * hiscfg.depth_image[3]
-        )
-        obs_start = (
-            hiscfg.depth_image[0]
-            * hiscfg.depth_image[1]
-            * hiscfg.depth_image[2]
-            * hiscfg.depth_image[3]
-        )
-        obs_end = obs_start + (hiscfg.obs[0] - 1) * hiscfg.obs[1]
-        d_t = x[:, 0:depth_image_end].reshape(
-            -1, hiscfg.depth_image[1], hiscfg.depth_image[2], hiscfg.depth_image[3]
-        )
-        # o_t = x[:, obs_start : obs_end].reshape(-1, hiscfg.obs[1])
-        base_lin_vel = x[:, obs_start : obs_start + 3].reshape(-1, 3)
-        base_ang_vel = x[:, obs_start + 3 : obs_start + 6].reshape(-1, 3)
-        projected_gravity = x[:, obs_start + 6 : obs_start + 9].reshape(-1, 3)
-        velocity_commands = x[:, obs_start + 9 : obs_start + 12].reshape(-1, 3)
-        joint_pos = x[:, obs_start + 12 : obs_start + 28].reshape(-1, 16)
-        joint_vel = x[:, obs_start + 28 : obs_start + 44].reshape(-1, 16)
-        actions = x[:, obs_start + 44 : obs_start + 60].reshape(-1, 16)
+        # +-------------------------------------------------------------+
+        # | Active Observation Terms in Group: 'history' (shape: (24960,)) |
+        # +-----------+--------------------------------+----------------+
+        # |   Index   | Name                           |     Shape      |
+        # +-----------+--------------------------------+----------------+
+        # |     0     | base_lin_vel                   |     (33,)      |
+        # |     1     | base_ang_vel                   |     (33,)      |
+        # |     2     | projected_gravity              |     (33,)      |
+        # |     3     | velocity_commands              |     (33,)      |
+        # |     4     | joint_pos                      |     (176,)     |
+        # |     5     | joint_vel                      |     (176,)     |
+        # |     6     | actions                        |     (176,)     |
+        # |     7     | depth_image                    |    (24300,)    |
+        # +-----------+--------------------------------+----------------+
+        
+        num_env = x.shape[0]        
+        history_len = hiscfg.obs[0] - 1
+
+        start = 3
+        end = start + 3 * history_len
+        base_lin_vel = x[:, start:end].reshape(num_env, history_len, 3)
+
+        start = end + 3
+        end = start + 3 * history_len
+        base_ang_vel = x[:, start:end].reshape(num_env, history_len, 3)
+
+        start = end + 3
+        end = start + 3 * history_len
+        projected_gravity = x[:, start:end].reshape(num_env, history_len, 3)
+
+        start = end + 3
+        end = start + 3 * history_len
+        velocity_commands = x[:,start:end].reshape(num_env, history_len, 3)
+
+        start = end + 16
+        end = start + 16 * history_len
+        joint_pos = x[:, start:end].reshape(num_env, history_len, 16)
+
+        start = end + 16
+        end = start + 16 * history_len
+        joint_vel = x[:, start:end].reshape(num_env, history_len, 16)
+
+        start = end + 16
+        end = start + 16 * history_len
+        actions = x[:, start:end].reshape(num_env, history_len, 16)
         o_t = torch.cat(
             [
                 base_lin_vel,
@@ -187,19 +250,27 @@ class Estimator(nn.Module):
             ],
             dim=-1,
         )
-        # print(o_t.shape)
-        # o_t = o_t.reshape(-1, hiscfg.obs[1])
+
+        depth_image_start = x.shape[1] - (
+            (hiscfg.depth_image[0] - 1)
+            * hiscfg.depth_image[1]
+            * hiscfg.depth_image[2]
+            * hiscfg.depth_image[3]
+        )
+        d_t = x[:, depth_image_start:].reshape(
+            num_env, hiscfg.depth_image[0] - 1, hiscfg.depth_image[2], hiscfg.depth_image[3]
+        )
 
         device = next(self.parameters()).device
-        o_t = o_t.to(device)
-        o_t_mlp = self.mlp(o_t).reshape(num_env, -1, 32)
-        o_t_cnn = self.cnn(d_t).reshape(num_env, -1, 32)
+        o_t = o_t.reshape(num_env, -1).to(device)
+        o_t_mlp = self.mlp(o_t).unsqueeze(1)
+        o_t_cnn = self.cnn(d_t).permute(0, 2, 3, 1).reshape(num_env, -1, 128)
         transformer_out = self.transformer(torch.cat([o_t_mlp, o_t_cnn], dim=1))
         gru_out, _ = self.gru(transformer_out)
         gru_out_last = gru_out[:, -1, :]
         vt = self.mlp_vt(gru_out_last)
         ht = self.mlp_ht(gru_out_last)
-        zt = self.mlp_zt(gru_out_last)
+        zt = self.vae_zt(gru_out_last)
         ztm = self.mlp_ztm(gru_out_last)
         ot = self.mlp_decoder_o(torch.cat([vt, ht, zt, ztm], dim=-1))
         mt = self.mlp_decoder_m(ztm)
@@ -238,15 +309,15 @@ class ActorCriticPIE(nn.Module):
         self.obs_groups = obs_groups
         num_actor_obs = 0
         for obs_group in obs_groups["policy"]:
-            assert (
-                len(obs[obs_group].shape) == 2
-            ), "The ActorCritic module only supports 1D observations."
+            assert len(obs[obs_group].shape) == 2, (
+                "The ActorCritic module only supports 1D observations."
+            )
             num_actor_obs += obs[obs_group].shape[-1]
         num_critic_obs = 0
         for obs_group in obs_groups["critic"]:
-            assert (
-                len(obs[obs_group].shape) == 2
-            ), "The ActorCritic module only supports 1D observations."
+            assert len(obs[obs_group].shape) == 2, (
+                "The ActorCritic module only supports 1D observations."
+            )
             num_critic_obs += obs[obs_group].shape[-1]
 
         # 增加estimator的估计维度

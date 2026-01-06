@@ -223,9 +223,12 @@ class RolloutStorage:
             )
 
         for i in range(self.num_transitions_per_env):
-            yield self.observations[i], self.actions[i], self.privileged_actions[
-                i
-            ], self.dones[i]
+            yield (
+                self.observations[i],
+                self.actions[i],
+                self.privileged_actions[i],
+                self.dones[i],
+            )
 
     # For reinforcement learning with feedforward networks
     def mini_batch_generator(

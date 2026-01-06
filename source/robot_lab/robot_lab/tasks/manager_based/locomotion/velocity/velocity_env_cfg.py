@@ -130,8 +130,6 @@ class MySceneCfg(InteractiveSceneCfg):
             max_distance=3.0,
             attach_yaw_only=False,
             mesh_prim_paths=["/World/ground"],
-            
-         
             debug_vis=False, 
         )
 
