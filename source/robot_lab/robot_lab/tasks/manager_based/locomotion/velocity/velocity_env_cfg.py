@@ -30,6 +30,7 @@ import robot_lab.tasks.manager_based.locomotion.velocity.mdp as mdp
 ##
 from isaaclab.terrains.config.rough import ROUGH_TERRAINS_CFG  # isort: skip
 
+# 1. 在文件开头定义好您的顺序（这里改一次，后面全部引用，非常方便）
 
 ##
 # Scene definition
