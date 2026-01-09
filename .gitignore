@@ -23,6 +23,7 @@
 **/recordings/*
 **/output/*
 **/outputs/*
+**/result/*
 **/videos/*
 **/wandb/*
 **/.neptune/*
