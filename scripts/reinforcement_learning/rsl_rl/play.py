@@ -89,6 +89,20 @@ import time
 import torch
 
 from rsl_rl.runners import DistillationRunner, OnPolicyRunner
+import rsl_rl.modules as rsl_rl_modules
+from my_actor_critic import ActorCriticPIE
+
+rsl_rl_modules.ActorCritic = ActorCriticPIE
+
+import rsl_rl.algorithms as rsl_rl_algorithms
+from my_ppo import PPO
+
+rsl_rl_algorithms.PPO = PPO
+
+import rsl_rl.runners as rsl_rl_runners
+from my_on_policy_runner import OnPolicyRunner
+
+rsl_rl_runners.OnPolicyRunner = OnPolicyRunner
 
 from isaaclab.devices import Se2Keyboard, Se2KeyboardCfg
 from isaaclab.envs import (
@@ -110,6 +124,7 @@ from isaaclab_rl.rsl_rl import (
 )
 from isaaclab_tasks.utils import get_checkpoint_path
 from isaaclab_tasks.utils.hydra import hydra_task_config
+from my_wrapper import RslRlVecEnvWrapperWithExtraHistory
 
 import robot_lab.tasks  # noqa: F401
 
@@ -212,6 +227,7 @@ def main(
 
     # wrap around environment for rsl-rl
     env = RslRlVecEnvWrapper(env, clip_actions=agent_cfg.clip_actions)
+    env = RslRlVecEnvWrapperWithExtraHistory(env, clip_actions=agent_cfg.clip_actions)
 
     print(f"[INFO]: Loading model checkpoint from: {resume_path}")
     # load previously trained model
@@ -259,7 +275,7 @@ def main(
     dt = env.unwrapped.step_dt
 
     # reset environment
-    obs = env.get_observations()
+    obs, history = env.get_observations()
     timestep = 0
     # simulate environment
     while simulation_app.is_running():
@@ -267,10 +283,10 @@ def main(
         # run everything in inference mode
         with torch.inference_mode():
             # agent stepping
-            actions = policy(obs)
+            actions = policy(obs, history)
             # actions = torch.zeros_like(actions)
             # env stepping
-            obs, _, dones, _ = env.step(actions)
+            obs, _, dones, _, history = env.step(actions)
             # reset recurrent states for episodes that have terminated
             policy_nn.reset(dones)
         if args_cli.video:

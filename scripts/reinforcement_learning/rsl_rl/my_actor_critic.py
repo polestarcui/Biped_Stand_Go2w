@@ -446,8 +446,8 @@ class ActorCriticPIE(nn.Module):
         self._update_distribution(obs)
         return self.distribution.sample()
 
-    def act_inference(self, obs: TensorDict) -> torch.Tensor:
-        vt, ht, zt, ztm, ot, mt = self.estimator(self.get_exteroception_obs(obs))
+    def act_inference(self, obs: TensorDict, history: torch.Tensor = None) -> torch.Tensor:
+        vt, ht, zt, ztm, ot, mt = self.estimator(history)
         obs = self.get_actor_obs(obs)
         obs = torch.cat([obs, vt, ht, zt, ztm], dim=-1)
         obs = self.actor_obs_normalizer(obs)
