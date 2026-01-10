@@ -296,8 +296,8 @@ class TopsunRoughEnvCfg(LocomotionVelocityRoughEnvCfg):
 
         self.terminations.illegal_contact = None
 
-        self.curriculum.command_levels_lin_vel = None
-        self.curriculum.command_levels_ang_vel = None
+        # self.curriculum.command_levels_lin_vel = None
+        # self.curriculum.command_levels_ang_vel = None
 
         self.commands.base_velocity.ranges.lin_vel_x = (-1.5, 1.5)
         self.commands.base_velocity.ranges.lin_vel_y = (-0.5, 0.5)

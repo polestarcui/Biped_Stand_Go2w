@@ -28,7 +28,7 @@ gym.register(
 
 # 2. 注册崎岖地形环境 (Rough) - 进阶训练
 gym.register(
-    id="RobotLab-Isaac-Velocity-Rough-Topsun-v0",
+    id="Topsun-wyh-v0",
     entry_point="isaaclab.envs:ManagerBasedRLEnv",
     disable_env_checker=True,
     kwargs={
