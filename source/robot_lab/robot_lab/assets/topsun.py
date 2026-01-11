@@ -6,15 +6,15 @@ from isaaclab.assets.articulation import ArticulationCfg
 
 # 1. 定义 URDF 路径 
 # 务必确认这个文件在你的磁盘上真实存在，且路径正确
-TOPSUN_URDF_PATH = "source/robot_lab/data/Robots/topsun/topsun_v1_description/urdf/topsun_v1.urdf"
-
+TOPSUN_V1_URDF_PATH = "source/robot_lab/data/Robots/topsun/topsun_v1_description/urdf/topsun_v1.urdf"
+TOPSUN_250_URDF_PATH = "source/robot_lab/data/Robots/topsun/URDF_250/urdf/URDF_250.urdf"
 # 2. 定义配置类
 TOPSUN_V1_CFG = ArticulationCfg(
     spawn=sim_utils.UrdfFileCfg(
         fix_base=False,
         merge_fixed_joints=True,
         replace_cylinders_with_capsules=False,
-        asset_path=TOPSUN_URDF_PATH,
+        asset_path=TOPSUN_V1_URDF_PATH,
         activate_contact_sensors=True,
         rigid_props=sim_utils.RigidBodyPropertiesCfg(
             disable_gravity=False,
@@ -109,3 +109,6 @@ TOPSUN_V1_CFG = ArticulationCfg(
         ),
     },
 )
+
+TOPSUN_250_CFG = TOPSUN_V1_CFG.copy()
+TOPSUN_250_CFG.spawn.asset_path = TOPSUN_250_URDF_PATH

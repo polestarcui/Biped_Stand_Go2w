@@ -1,5 +1,3 @@
-
-
 import inspect
 import math
 import sys
@@ -24,51 +22,8 @@ from isaaclab.utils.noise import AdditiveUniformNoiseCfg as Unoise
 import torch
 import isaaclab.envs.mdp as lab_mdp
 import robot_lab.tasks.manager_based.locomotion.velocity.mdp as mdp
-
-##
-# Pre-defined configs
-##
 from isaaclab.terrains.config.rough import ROUGH_TERRAINS_CFG  # isort: skip
 
-# 1. 在文件开头定义好您的顺序（这里改一次，后面全部引用，非常方便）
-
-##
-# Scene definition
-##
-
-# def my_pinhole_pattern(cfg, device):
-#     """自定义的针孔相机射线生成器"""
-#     # 1. 获取参数
-#     focal_length = cfg.focal_length
-#     horiz_aperture = cfg.horizontal_aperture
-#     width = cfg.width
-#     height = cfg.height
-
-#     # 2. 计算焦距 (像素单位)
-#     # sensor_size / width = focal_length_mm / focal_length_px
-#     f_px = (focal_length / horiz_aperture) * width
-    
-#     # 3. 生成像素网格 (u, v)
-#     # 注意：Isaac Lab 坐标系通常 X 为前方 (深度方向)
-#     # 我们生成标准的针孔透视射线
-#     u = torch.arange(0, width, device=device, dtype=torch.float32) - (width / 2.0)
-#     v = torch.arange(0, height, device=device, dtype=torch.float32) - (height / 2.0)
-#     v_grid, u_grid = torch.meshgrid(v, u, indexing='ij') # v是行(高), u是列(宽)
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          
-#     x = torch.full_like(u_grid, f_px)
-#     y = -u_grid 
-#     z = -v_grid 
-    
-#     # 堆叠成 (N, 3)
-#     directions = torch.stack([x, y, z], dim=-1).reshape(-1, 3)
-    
-#     # 归一化
-#     directions = directions / torch.norm(directions, dim=-1, keepdim=True)
-    
-#     # 起点全是 (0,0,0)
-#     starts = torch.zeros_like(directions)
-    
-#     return starts, directions
 @configclass
 class MySceneCfg(InteractiveSceneCfg):
     """Configuration for the terrain scene with a legged robot."""
@@ -113,32 +68,6 @@ class MySceneCfg(InteractiveSceneCfg):
         debug_vis=False,
         mesh_prim_paths=["/World/ground"],
     )
-
-    # depth_camera = RayCasterCfg(
-    #         prim_path="{ENV_REGEX_NS}/Robot/base_link",
-    #         update_period=0.1,
-    #         offset=RayCasterCfg.OffsetCfg(
-    #             pos=(0.2, 0.0, 0.1),
-    #             rot=(1.0, 0.0, 0.0, 0.0),
-    #         ),
-            
-    #         pattern_cfg=patterns.PinholeCameraPatternCfg(
-              
-    #             func=my_pinhole_pattern, 
-                
-    #             focal_length=24.0, 
-    #             horizontal_aperture=20.955, 
-    #             height=90, 
-    #             width=90,
-    #         ),
-    #         max_distance=3.0,
-    #         attach_yaw_only=False,
-    #         mesh_prim_paths=["/World/ground"],
-            
-         
-    #         debug_vis=True, 
-    #     )
-
 
     contact_forces = ContactSensorCfg(
         prim_path="{ENV_REGEX_NS}/Robot/.*", history_length=3, track_air_time=True
@@ -264,105 +193,6 @@ class ObservationsCfg:
         def __post_init__(self):
             self.enable_corruption = True
             self.concatenate_terms = True
-
-    # @configclass
-    # class MyProprioHistCfg(ObsGroup):
-    #     # observation terms (order preserved)
-    #     base_lin_vel = ObsTerm(
-    #         func=mdp.base_lin_vel,
-    #         noise=Unoise(n_min=-0.1, n_max=0.1),
-    #         clip=(-100.0, 100.0),
-    #         scale=1.0,
-    #         history_length=11,
-    #     )
-    #     base_ang_vel = ObsTerm(
-    #         func=mdp.base_ang_vel,
-    #         noise=Unoise(n_min=-0.2, n_max=0.2),
-    #         clip=(-100.0, 100.0),
-    #         scale=1.0,
-    #         history_length=11,
-    #     )
-    #     projected_gravity = ObsTerm(
-    #         func=mdp.projected_gravity,
-    #         noise=Unoise(n_min=-0.05, n_max=0.05),
-    #         clip=(-100.0, 100.0),
-    #         scale=1.0,
-    #         history_length=11,
-    #     )
-    #     velocity_commands = ObsTerm(
-    #         func=mdp.generated_commands,
-    #         params={"command_name": "base_velocity"},
-    #         clip=(-100.0, 100.0),
-    #         scale=1.0,
-    #         history_length=11,
-    #     )
-    #     joint_pos = ObsTerm(
-    #         func=mdp.joint_pos_rel,
-    #         params={
-    #             "asset_cfg": SceneEntityCfg(
-    #                 "robot", joint_names=".*", preserve_order=True
-    #             )
-    #         },
-    #         noise=Unoise(n_min=-0.01, n_max=0.01),
-    #         clip=(-100.0, 100.0),
-    #         scale=1.0,
-    #         history_length=11,
-    #     )
-    #     joint_vel = ObsTerm(
-    #         func=mdp.joint_vel_rel,
-    #         params={
-    #             "asset_cfg": SceneEntityCfg(
-    #                 "robot", joint_names=".*", preserve_order=True
-    #             )
-    #         },
-    #         noise=Unoise(n_min=-1.5, n_max=1.5),
-    #         clip=(-100.0, 100.0),
-    #         scale=1.0,
-    #         history_length=11,
-    #     )
-    #     actions = ObsTerm(
-    #         func=mdp.last_action, clip=(-100.0, 100.0), scale=1.0, history_length=11
-    #     )
-    #     # height_scan = ObsTerm(
-    #     #     func=mdp.height_scan,
-    #     #     params={"sensor_cfg": SceneEntityCfg("height_scanner")},
-    #     #     noise=Unoise(n_min=-0.1, n_max=0.1),
-    #     #     clip=(-1.0, 1.0),
-    #     #     scale=1.0,
-    #     # )
-        
-    #     depth_image = ObsTerm(
-    #         func=lab_mdp.height_scan,
-    #         params={
-    #             "sensor_cfg": SceneEntityCfg("depth_camera"),                        
-    #         },
-    #         scale=1.0 / 3.0,   # 归一化处理
-    #         clip=(0.0, 3.0),   # 裁剪范围
-    #         history_length=3,  # 历史帧数
-    #     )
-    #     def __post_init__(self):
-    #         self.enable_corruption = True
-    #         self.concatenate_terms = True
-
-
-    # @configclass
-    # class HistoryCfg(ObsGroup):
-    #     """Exteroception observations for policy group."""
-    #     depth_image = ObsTerm(
-    #         func=mdp.random_obs,
-    #         params={"shape": (1, 90, 90)},
-    #         history_length=3,
-    #     )
-
-    #     temporal_proprioceptive_obs = ObsTerm(
-    #         func=mdp.random_obs,
-    #         params={"shape": [256]},
-    #         history_length=11,
-    #     )
-
-    #     def __post_init__(self):
-    #         self.enable_corruption = True
-    #         self.concatenate_terms = True
 
     @configclass
     class CriticCfg(ObsGroup):
@@ -953,51 +783,3 @@ class LocomotionVelocityRoughEnvCfg(ManagerBasedRLEnvCfg):
                 if not callable(reward_attr) and reward_attr.weight == 0:
                     setattr(self.rewards, attr, None)
 
-
-def create_obsgroup_class(
-    class_name, terms, enable_corruption=False, concatenate_terms=True
-):
-    """
-    Dynamically create and register a ObsGroup class based on the given configuration terms.
-
-    :param class_name: Name of the configuration class.
-    :param terms: Configuration terms, a dictionary where keys are term names and values are term content.
-    :param enable_corruption: Whether to enable corruption for the observation group. Defaults to False.
-    :param concatenate_terms: Whether to concatenate the observation terms in the group. Defaults to True.
-    :return: The dynamically created class.
-    """
-    # Dynamically determine the module name
-    module_name = inspect.getmodule(inspect.currentframe()).__name__
-
-    # Define the post-init function
-    def post_init_wrapper(self):
-        setattr(self, "enable_corruption", enable_corruption)
-        setattr(self, "concatenate_terms", concatenate_terms)
-
-    # Dynamically create the class using ObsGroup as the base class
-    terms["__post_init__"] = post_init_wrapper
-    dynamic_class = configclass(type(class_name, (ObsGroup,), terms))
-
-    # Custom serialization and deserialization
-    def __getstate__(self):
-        state = self.__dict__.copy()
-        return state
-
-    def __setstate__(self, state):
-        self.__dict__.update(state)
-
-    # Add custom serialization methods to the class
-    dynamic_class.__getstate__ = __getstate__
-    dynamic_class.__setstate__ = __setstate__
-
-    # Place the class in the global namespace for accessibility
-    globals()[class_name] = dynamic_class
-
-    # Register the dynamic class in the module's dictionary
-    if module_name in sys.modules:
-        sys.modules[module_name].__dict__[class_name] = dynamic_class
-    else:
-        raise ImportError(f"Module {module_name} not found.")
-
-    # Return the class for external instantiation
-    return dynamic_class
