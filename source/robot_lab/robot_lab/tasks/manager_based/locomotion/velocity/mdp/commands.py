@@ -3,14 +3,22 @@
 
 from __future__ import annotations
 
+import time
 import torch
+import pygame
+from queue import Queue
 from collections.abc import Sequence
 from typing import TYPE_CHECKING
+from threading import Thread
 
 from isaaclab.managers import CommandTerm, CommandTermCfg
 from isaaclab.utils import configclass
-
+from isaaclab.envs.mdp import UniformVelocityCommandCfg
 import robot_lab.tasks.manager_based.locomotion.velocity.mdp as mdp
+
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright (c) 2022-2025, The Isaac Lab Project Developers
+
 
 from .utils import is_robot_on_terrain
 
@@ -182,3 +190,215 @@ class DiscreteCommandControllerCfg(CommandTermCfg):
     List of available discrete commands, where each element is an integer.
     Example: [10, 20, 30, 40, 50]
     """
+
+class AsyncJoystickCommandTerm(mdp.UniformVelocityCommand):
+    cfg: AsyncJoystickCommandCfg
+    def __init__(self, cfg: AsyncJoystickCommandCfg, env: ManagerBasedRLEnv):
+
+        super().__init__(cfg, env)
+        self.JoyPlay = cfg.JoyPlay
+        if self.JoyPlay:
+            pygame.init()
+            self.joystick = pygame.joystick.Joystick(0)
+            self.joystick.init()
+
+            self.vel_command_b = torch.zeros(self.num_envs, 3, device=self.device)
+            self._vel_command_b = self.vel_command_b.clone()
+
+            self.joystick_thread = Thread(target=self._read_joystick)
+            self.joystick_thread.daemon = True
+            self.joystick_thread.start()
+            print("----------------------------------------joystick_thread start---------------------------------------------")
+
+    def __del__(self):
+        pygame.quit()
+
+    def _read_joystick(self):
+        while True:
+            pygame.event.pump()
+            left_x = torch.tensor(self.joystick.get_axis(1), device=self.device)
+            left_y = torch.tensor(self.joystick.get_axis(0), device=self.device)
+            right_x = torch.tensor(self.joystick.get_axis(3), device=self.device)
+
+            self._vel_command_b[:, 0] = -left_x
+            self._vel_command_b[:, 1] = -left_y
+            self._vel_command_b[:, 2] = -right_x
+
+            time.sleep(0.01)
+    def _resample_command(self,env_ids: Sequence[int]):
+        if not self.JoyPlay:
+            super()._resample_command(env_ids)
+            return
+    def _update_command(self):
+        if not self.JoyPlay:
+            super()._update_command()
+            return
+        lin_vel_x_min, lin_vel_x_max = self.cfg.ranges.lin_vel_x
+        self.vel_command_b[:, 0] = ((self._vel_command_b[:, 0] + 1) / 2) * (
+                    lin_vel_x_max - lin_vel_x_min) + lin_vel_x_min
+
+        lin_vel_y_min, lin_vel_y_max = self.cfg.ranges.lin_vel_y
+        self.vel_command_b[:, 1] = ((self._vel_command_b[:, 1] + 1) / 2) * (
+                    lin_vel_y_max - lin_vel_y_min) + lin_vel_y_min
+
+        ang_vel_z_min, ang_vel_z_max = self.cfg.ranges.ang_vel_z
+        self.vel_command_b[:, 2] = ((self._vel_command_b[:, 2] + 1) / 2) * (
+                    ang_vel_z_max - ang_vel_z_min) + ang_vel_z_min
+
+class AsyncJoystickCommandTermTerrain(mdp.UniformVelocityCommand):
+    cfg: AsyncJoystickCommandCfg
+    def __init__(self, cfg: AsyncJoystickCommandCfg, env: ManagerBasedRLEnv):
+        super().__init__(cfg, env)
+        self.JoyPlay = cfg.JoyPlay
+        if self.JoyPlay:
+            pygame.init()
+            self.joystick = pygame.joystick.Joystick(0)
+            self.joystick.init()
+
+            self.vel_command_b = torch.zeros(self.num_envs, 3, device=self.device)
+            self._vel_command_b = self.vel_command_b.clone()
+
+            self.button_state = {i: False for i in range(self.joystick.get_numbuttons())}
+            self._last_button_state = self.button_state.copy()
+
+            self.event_queue: Queue = Queue()
+
+            self.joystick_thread = Thread(target=self._read_joystick)
+            self.joystick_thread.daemon = True
+            self.joystick_thread.start()
+            print("----------------------------------------joystick_thread start---------------------------------------------")
+
+    def __del__(self):
+        pygame.quit()
+
+    def _read_joystick(self):
+        while True:
+            pygame.event.pump()
+            left_x = torch.tensor(self.joystick.get_axis(1), device=self.device)
+            left_y = torch.tensor(self.joystick.get_axis(0), device=self.device)
+            right_x = torch.tensor(self.joystick.get_axis(3), device=self.device)
+
+            for i in self.button_state.keys():
+                self._last_button_state[i] = self.button_state[i]
+                self.button_state[i] = bool(self.joystick.get_button(i))
+                if not self._last_button_state[i] and self.button_state[i]:
+                    self.event_queue.put(("pressed", i))
+                if self._last_button_state[i] and not self.button_state[i]:
+                    self.event_queue.put(("released", i))
+
+            self._vel_command_b[:, 0] = -left_x
+            self._vel_command_b[:, 1] = -left_y
+            self._vel_command_b[:, 2] = -right_x
+
+            time.sleep(0.01)
+
+    def poll_events(self):
+        events = []
+        while not self.event_queue.empty():
+            events.append(self.event_queue.get())
+        return events
+
+    def _resample_command(self,env_ids: Sequence[int]):
+        if not self.JoyPlay:
+            if self.cfg.command_threshold:
+                # sample velocity commands
+                r = torch.empty(len(env_ids), device=self.device)
+                # -- linear velocity - x direction
+                self.vel_command_b[env_ids, 0] = r.uniform_(*self.cfg.ranges.lin_vel_x)
+                self.vel_command_b[env_ids, 0] = torch.where(
+                    self.vel_command_b[env_ids, 0].abs() < 0.1,
+                   torch.zeros_like(self.vel_command_b[env_ids, 0]),
+                    self.vel_command_b[env_ids, 0]
+                )
+
+                self.vel_command_b[env_ids, 1] = r.uniform_(*self.cfg.ranges.lin_vel_y)
+                self.vel_command_b[env_ids, 1] = torch.where(
+                    self.vel_command_b[env_ids, 1].abs() < 0.1,
+                    torch.zeros_like(self.vel_command_b[env_ids, 1]),
+                    self.vel_command_b[env_ids, 1]
+                )
+
+                self.vel_command_b[env_ids, 2] = r.uniform_(*self.cfg.ranges.ang_vel_z)
+                self.vel_command_b[env_ids, 2] = torch.where(
+                    self.vel_command_b[env_ids, 2].abs() < 0.1,
+                    torch.zeros_like(self.vel_command_b[env_ids, 2]),
+                    self.vel_command_b[env_ids, 2]
+                )
+                # heading target
+                if self.cfg.heading_command:
+                    self.heading_target[env_ids] = r.uniform_(*self.cfg.ranges.heading)
+                    # update heading envs
+                    self.is_heading_env[env_ids] = r.uniform_(0.0, 1.0) <= self.cfg.rel_heading_envs
+                self.is_standing_env[env_ids] = r.uniform_(0.0, 1.0) <= self.cfg.rel_standing_envs
+            else:
+                super()._resample_command(env_ids)
+
+            if hasattr(self._env.scene.terrain,'terrain_types') and self._env.scene.terrain.terrain_types is not None:
+                full_mask = torch.zeros(self._env.num_envs, dtype=torch.bool, device=self.device)
+                full_mask[env_ids] = (self._env.scene.terrain.terrain_types[env_ids] < self.cfg.rough_terrain_level)
+
+                selected_envs = full_mask.nonzero(as_tuple=False).squeeze(-1)
+                self.vel_command_b[selected_envs, 0] = torch.abs(self.vel_command_b[selected_envs, 0])
+                self.vel_command_b[selected_envs, 1] = 0
+                r_terrain = torch.empty(selected_envs.shape[0], device=self.device)
+                self.heading_target[selected_envs] = r_terrain.uniform_(0, 0)
+
+            return
+    def _update_command(self):
+        if not self.JoyPlay:
+            super()._update_command()
+            return
+        lin_vel_x_min, lin_vel_x_max = self.cfg.ranges.lin_vel_x
+        self.vel_command_b[:, 0] = ((self._vel_command_b[:, 0] + 1) / 2) * (
+                    lin_vel_x_max - lin_vel_x_min) + lin_vel_x_min
+
+        lin_vel_y_min, lin_vel_y_max = self.cfg.ranges.lin_vel_y
+        self.vel_command_b[:, 1] = ((self._vel_command_b[:, 1] + 1) / 2) * (
+                    lin_vel_y_max - lin_vel_y_min) + lin_vel_y_min
+
+        ang_vel_z_min, ang_vel_z_max = self.cfg.ranges.ang_vel_z
+        self.vel_command_b[:, 2] = ((self._vel_command_b[:, 2] + 1) / 2) * (
+                    ang_vel_z_max - ang_vel_z_min) + ang_vel_z_min
+
+
+class AsyncJoystickCommandPhaseTerm(AsyncJoystickCommandTermTerrain):
+    def __init__(self, cfg: AsyncJoystickCommandPhaseCfg, env: ManagerBasedRLEnv):
+        super().__init__(cfg, env)
+        self.phase = torch.zeros(self.num_envs, 1, device=self.device)
+        self.cycle_time = cfg.cycle_time
+    def _resample_command(self,env_ids: Sequence[int]):
+        super()._resample_command(env_ids)
+        # self.phase[env_ids] += self._env.step_dt / self.cycle_time
+        self.phase[env_ids] = torch.rand((len(env_ids), 1), device=self.device)
+
+    def _update_command(self):
+        super()._update_command()
+
+        self.phase = self._env.episode_length_buf[:, None] * self._env.step_dt / self.cycle_time
+    @property
+    def command(self) -> torch.Tensor:
+        phase = self.phase * 2 * torch.pi
+        return torch.cat([
+            self.vel_command_b,#3
+            torch.sin(phase),
+            torch.cos(phase)
+        ], dim=-1)
+
+
+
+@configclass
+class AsyncJoystickCommandCfg(UniformVelocityCommandCfg):
+
+    class_type: type = AsyncJoystickCommandTerm
+    joystick_index: int = 0
+    polling_rate: float = 0.01
+    JoyPlay:bool = False
+    rough_terrain_level:float = 0.0
+    command_threshold:bool = False
+
+
+@configclass
+class AsyncJoystickCommandPhaseCfg(AsyncJoystickCommandCfg):
+
+    class_type: type = AsyncJoystickCommandPhaseTerm
+    cycle_time:float = 0.5

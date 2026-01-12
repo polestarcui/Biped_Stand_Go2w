@@ -172,7 +172,7 @@ class TopsunSceneCfg(InteractiveSceneCfg):
 @configclass
 class CommandsCfg:
     """Command specifications for the MDP."""
-    base_velocity = mdp.UniformThresholdVelocityCommandCfg(
+    base_velocity = mdp.AsyncJoystickCommandPhaseCfg(
         asset_name="robot",
         resampling_time_range=(10.0, 10.0),
         rel_standing_envs=0.02,
@@ -180,11 +180,10 @@ class CommandsCfg:
         heading_command=True,
         heading_control_stiffness=0.5,
         debug_vis=True,
-        ranges=mdp.UniformThresholdVelocityCommandCfg.Ranges(
-            lin_vel_x=(-1.5, 1.5),
-            lin_vel_y=(-1.0, 1.0),
-            ang_vel_z=(-1.5, 1.5),
-            heading=(-math.pi, math.pi),
+        cycle_time=0.5,
+        rough_terrain_level=0,
+        ranges=mdp.UniformVelocityCommandCfg.Ranges(
+            lin_vel_x=(-1.5, 1.5), lin_vel_y=(-1.0, 1.0), ang_vel_z=(-1.0, 1.0), heading=(-math.pi, math.pi)
         ),
     )
 
@@ -476,7 +475,7 @@ class RewardsCfg:
             "sensor_cfg": SceneEntityCfg("contact_forces", body_names=FOOT_LINK_NAME),
             "contact_force_threshold": 1.0,
             "log_manager": "terrain_scan",
-            "terrain_reward_scale": 0.5,
+            "terrain_reward_scale": 0.0,
             "stand_still_scale": 1.0
         }
     )
