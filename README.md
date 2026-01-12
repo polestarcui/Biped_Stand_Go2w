@@ -16,7 +16,6 @@ The table below lists all available environments:
 
 | Category   | Robot Model         | Environment Name (ID)                                      | Screenshot |
 |------------|---------------------|------------------------------------------------------------|------------|
-
 | **Wheeled** | [Unitree Go2W](https://www.unitree.com/go2-w) | RobotLab-Isaac-Velocity-Rough-Unitree-Go2W-v0 | <img src="./docs/imgs/unitree_go2w.png" alt="unitree_go2w" width="75"> |
 |              | [TopSun 250] | Topsun-ghw-v0 | <img src="./docs/imgs/Topsun-250.png" alt="topsun-250" width="75"> |
 
