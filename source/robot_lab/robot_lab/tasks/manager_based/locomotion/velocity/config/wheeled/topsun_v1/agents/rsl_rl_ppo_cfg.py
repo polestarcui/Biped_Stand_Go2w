@@ -43,3 +43,10 @@ class TopsunFlatPPORunnerCfg(TopsunRoughPPORunnerCfg):
         # 平地训练通常不需要那么多次迭代，5000次差不多就能看到很好的效果
         self.max_iterations = 5000
         self.experiment_name = "topsun_flat"
+        
+@configclass
+class TopsunGPPORunnerCfg(TopsunRoughPPORunnerCfg):
+    def __post_init__(self):
+        super().__post_init__()
+
+        self.experiment_name = "ghw"

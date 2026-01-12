@@ -187,7 +187,6 @@ def base_height_l2_with_terrain(
         adjusted_target_height = target_height
     # Compute the L2 squared penalty
     reward = torch.square(asset.data.root_pos_w[:, 2] - adjusted_target_height)
-
     terrain_roughness = env.log_manager.get_episode_sums(log_manager)
     reward = torch.where(terrain_roughness < height_threshold, reward, reward*terrain_reward_scale)
     # reward *= torch.clamp(-env.scene["robot"].data.projected_gravity_b[:, 2], 0, 0.7) / 0.7
@@ -397,6 +396,7 @@ def contact_phase_reward(
     sensor_cfg: SceneEntityCfg,
     log_manager: str,
     stand_still_scale: float,
+    terrain_reward_scale: float,
     height_threshold: float = 0.03,
     contact_force_threshold: float = 1.0,
     vel_switch_threshold: float = 0.1,
@@ -461,8 +461,7 @@ def contact_phase_reward(
     # rough_reward = torch.where(use_trot, torch.zeros_like(base_reward), mismatch_ratio_stand)
     #
     # reward = torch.where(flat_mask, base_reward, rough_reward)
-
-    reward = torch.where(terrain_roughness < height_threshold, base_reward, 0.0)
+    reward = torch.where(terrain_roughness < height_threshold, base_reward, base_reward * terrain_reward_scale)
     return reward
 
 def track_foot_height_guided_per_leg_stable(

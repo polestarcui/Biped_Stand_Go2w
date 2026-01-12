@@ -1,0 +1,2 @@
+python scripts/reinforcement_learning/rsl_rl/train.py --task=Topsun-ghw-v0 --headless
+python scripts/reinforcement_learning/rsl_rl/play.py --task=Topsun-ghw-v0

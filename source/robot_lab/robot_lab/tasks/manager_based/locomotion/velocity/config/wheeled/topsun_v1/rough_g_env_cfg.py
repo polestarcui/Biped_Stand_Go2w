@@ -89,7 +89,7 @@ class TopsunSceneCfg(InteractiveSceneCfg):
         prim_path="{ENV_REGEX_NS}/Robot/base",
         offset=RayCasterCfg.OffsetCfg(pos=(0.0, 0.0, 20.0)),
         ray_alignment="yaw",
-        pattern_cfg=patterns.GridPatternCfg(resolution=0.1, size=(1.3, 1.0)),
+        pattern_cfg=patterns.GridPatternCfg(resolution=0.1, size=(0.4, 0.3)),
         debug_vis=False,
         mesh_prim_paths=["/World/ground"],
     )
@@ -396,28 +396,20 @@ class RewardsCfg:
     # -- Task Rewards --
     track_lin_vel_xy_exp = RewTerm(
         func=mdp.track_lin_vel_xy_exp, 
-        weight=3.0, 
+        weight=1.0, 
         params={"command_name": "base_velocity", "std": 0.5}
     )
     
     track_ang_vel_z_exp = RewTerm(
         func=mdp.track_ang_vel_z_exp, 
-        weight=1.5, 
+        weight=0.5, 
         params={"command_name": "base_velocity", "std": 0.5}
     )
 
     # -- Penalties / Regularization --
-    lin_vel_z_l2 = RewTerm(
-        func=mdp.lin_vel_z_l2_terrain, 
-        weight=-2.0,
-        params={"log_manager": "terrain_scan", "terrain_reward_scale": 0.0}
-    )
+    lin_vel_z_l2 = RewTerm(func=mdp.lin_vel_z_l2, weight=-2.0)
     
-    ang_vel_xy_l2 = RewTerm(
-        func=mdp.ang_vel_xy_l2_terrain, 
-        weight=-0.05,
-        params={"log_manager": "terrain_scan", "terrain_reward_scale": 0.0}
-    )
+    ang_vel_xy_l2 = RewTerm(func=mdp.ang_vel_xy_l2, weight=-0.05)
     
     flat_orientation_l2 = RewTerm(
         func=mdp.flat_orientation_l2_with_terrain, 
@@ -433,7 +425,7 @@ class RewardsCfg:
             "sensor_cfg": SceneEntityCfg("height_scanner_log"),
             "log_manager": "terrain_scan",
             "height_threshold": 0.03,
-            "terrain_reward_scale": 0.0,
+            "terrain_reward_scale": 1.0,
             "target_height": 0.50 
         }
     )
@@ -484,6 +476,7 @@ class RewardsCfg:
             "sensor_cfg": SceneEntityCfg("contact_forces", body_names=FOOT_LINK_NAME),
             "contact_force_threshold": 1.0,
             "log_manager": "terrain_scan",
+            "terrain_reward_scale": 0.5,
             "stand_still_scale": 1.0
         }
     )
@@ -495,7 +488,7 @@ class RewardsCfg:
             "asset_cfg_feet": SceneEntityCfg("robot", body_names=".*foot"),
             "stand_still_scale": 1.0,
             "log_manager": "terrain_scan",
-            "terrain_reward_scale": 0.0,
+            "terrain_reward_scale": 0.5,
             "target_xy": [
                 [0.33,  0.197],   # FL
                 [0.33, -0.197],   # FR
@@ -521,6 +514,12 @@ class TerminationsCfg:
 class CurriculumCfg:
     """Curriculum terms for the MDP."""
     terrain_levels = CurrTerm(func=mdp.terrain_levels_vel)
+    base_linear_velocity = CurrTerm(mdp.gradual_reward_weight_modification, 
+                                    params={"term_name": "lin_vel_z_l2",
+                                            "initial_weight": -2.0,
+                                            "final_weight": -0.0,
+                                            "start_it": 0,
+                                            "end_it": 2000})    
 
 @configclass
 class LogCfg:

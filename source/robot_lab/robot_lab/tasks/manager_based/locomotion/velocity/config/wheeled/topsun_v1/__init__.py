@@ -48,6 +48,6 @@ gym.register(
         # 你的崎岖环境配置类 (注意文件名是 env_cfg)
         "env_cfg_entry_point": f"{__name__}.rough_g_env_cfg:Topsun250RoughEnvCfg",
         # 你的崎岖 PPO 配置类
-        "rsl_rl_cfg_entry_point": f"{agents.__name__}.rsl_rl_ppo_cfg:TopsunRoughPPORunnerCfg",
+        "rsl_rl_cfg_entry_point": f"{agents.__name__}.rsl_rl_ppo_cfg:TopsunGPPORunnerCfg",
     },
 )
