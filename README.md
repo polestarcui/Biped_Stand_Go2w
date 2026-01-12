@@ -19,6 +19,22 @@ The table below lists all available environments:
 | **Wheeled** | [Unitree Go2W](https://www.unitree.com/go2-w) | RobotLab-Isaac-Velocity-Rough-Unitree-Go2W-v0 | <img src="./docs/imgs/unitree_go2w.png" alt="unitree_go2w" width="75"> |
 |              | [TopSun 250] | Topsun-ghw-v0 | <img src="./docs/imgs/Topsun-250.png" alt="topsun-250" width="75"> |
 
+## Installation Guide
+
+### 1. Base Installation
+Complete the initial setup by following the instructions on the **main** branch.
+
+### 2. Modified Library Setup
+This branch uses a customized version of `rsl_rl`. To install it, run the following commands in your terminal:
+
+```bash
+# Navigate to the library path
+cd source/rsl_rl
+
+# Install in editable mode
+pip install -e .
+```
+
 ## Try examples
 
 You can use the following commands to run all environments:
