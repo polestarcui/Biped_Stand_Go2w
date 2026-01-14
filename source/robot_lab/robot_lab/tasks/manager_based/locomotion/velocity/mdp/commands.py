@@ -225,10 +225,12 @@ class AsyncJoystickCommandTerm(mdp.UniformVelocityCommand):
             self._vel_command_b[:, 2] = -right_x
 
             time.sleep(0.01)
+ 
     def _resample_command(self,env_ids: Sequence[int]):
         if not self.JoyPlay:
             super()._resample_command(env_ids)
             return
+
     def _update_command(self):
         if not self.JoyPlay:
             super()._update_command()
@@ -344,6 +346,7 @@ class AsyncJoystickCommandTermTerrain(mdp.UniformVelocityCommand):
                 self.heading_target[selected_envs] = r_terrain.uniform_(0, 0)
 
             return
+
     def _update_command(self):
         if not self.JoyPlay:
             super()._update_command()
@@ -366,6 +369,7 @@ class AsyncJoystickCommandPhaseTerm(AsyncJoystickCommandTermTerrain):
         super().__init__(cfg, env)
         self.phase = torch.zeros(self.num_envs, 1, device=self.device)
         self.cycle_time = cfg.cycle_time
+
     def _resample_command(self,env_ids: Sequence[int]):
         super()._resample_command(env_ids)
         # self.phase[env_ids] += self._env.step_dt / self.cycle_time
@@ -373,8 +377,8 @@ class AsyncJoystickCommandPhaseTerm(AsyncJoystickCommandTermTerrain):
 
     def _update_command(self):
         super()._update_command()
-
         self.phase = self._env.episode_length_buf[:, None] * self._env.step_dt / self.cycle_time
+
     @property
     def command(self) -> torch.Tensor:
         phase = self.phase * 2 * torch.pi

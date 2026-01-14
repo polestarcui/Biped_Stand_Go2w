@@ -17,7 +17,7 @@ import isaaclab.envs.mdp as mdp_utils  # [新增] 引入官方 MDP 工具库
 from isaaclab.sensors import RayCasterCfg, patterns
 from isaaclab.utils.noise import AdditiveUniformNoiseCfg as Unoise
 # 引入你的机器人资产
-from robot_lab.assets.topsun import TOPSUN_V1_CFG
+from source.robot_lab.robot_lab.assets.topsun import TOPSUN_V1_CFG
 LEG_JOINTS = [
     "FL_hip_joint", "FL_thigh_joint", "FL_calf_joint",
     "FR_hip_joint", "FR_thigh_joint", "FR_calf_joint",

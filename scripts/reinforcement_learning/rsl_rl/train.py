@@ -75,6 +75,7 @@ if version.parse(installed_version) < version.parse(RSL_RL_VERSION):
 import gymnasium as gym
 import torch
 from datetime import datetime
+from scripts.reinforcement_learning.utils import Logger
 
 import omni
 from rsl_rl.runners import DistillationRunner, OnPolicyRunner
@@ -198,7 +199,7 @@ def main(env_cfg: ManagerBasedRLEnvCfg | DirectRLEnvCfg | DirectMARLEnvCfg, agen
     # dump the configuration into log-directory
     dump_yaml(os.path.join(log_dir, "params", "env.yaml"), env_cfg)
     dump_yaml(os.path.join(log_dir, "params", "agent.yaml"), agent_cfg)
-
+    sys.stdout = Logger(os.path.join(log_dir, "train.log"))
     # run training
     runner.learn(num_learning_iterations=agent_cfg.max_iterations, init_at_random_ep_len=True)
 

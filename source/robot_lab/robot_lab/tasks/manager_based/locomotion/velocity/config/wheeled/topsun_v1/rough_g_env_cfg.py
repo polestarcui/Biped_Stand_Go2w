@@ -181,9 +181,10 @@ class CommandsCfg:
         heading_control_stiffness=0.5,
         debug_vis=True,
         cycle_time=0.5,
-        rough_terrain_level=0,
+        rough_terrain_level=9,
         ranges=mdp.UniformVelocityCommandCfg.Ranges(
-            lin_vel_x=(-1.5, 1.5), lin_vel_y=(-1.0, 1.0), ang_vel_z=(-1.0, 1.0), heading=(-math.pi, math.pi)
+            lin_vel_x=(-1.0, 1.0), lin_vel_y=(-1.0, 1.0), ang_vel_z=(-1.0, 1.0), heading=(-math.pi, math.pi)
+            # lin_vel_x=(0.0, 0.0), lin_vel_y=(-0.0, 0.0), ang_vel_z=(-1.0, -1.0), heading=(0.0, 0.0)
         ),
     )
 
@@ -256,7 +257,7 @@ class ObservationsCfg:
             scale=1.0,
         )
         def __post_init__(self):
-            self.history_length = 10 
+            self.history_length = 10
             self.enable_corruption = True
             self.concatenate_terms = True
             self.flatten_history_dim = True

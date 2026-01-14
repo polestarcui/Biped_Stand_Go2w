@@ -4,6 +4,9 @@
      For more information, please see http://wiki.ros.org/sw_urdf_exporter -->
 <robot
   name="URDF_250">
+  <material name="red_marker">
+    <color rgba="1 0 0 1"/>
+  </material>
   <link
     name="base">
     <inertial>
@@ -33,6 +36,13 @@
         <color
           rgba="1 1 1 1" />
       </material>
+    </visual>
+    <visual>
+      <origin xyz="0.3 0 0" rpy="0 0 0" />
+      <geometry>
+        <box size="0.01 0.05 0.05"/> 
+      </geometry>
+      <material name="red_marker"/>
     </visual>
     <collision>
       <origin
