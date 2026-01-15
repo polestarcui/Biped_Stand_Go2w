@@ -9,7 +9,7 @@ from .cnn import CNN
 from .memory import HiddenState, Memory
 from .mlp import MLP
 from .normalization import EmpiricalDiscountedVariationNormalization, EmpiricalNormalization
-
+from .moe import L2Norm, SimNorm, MoE
 __all__ = [
     "CNN",
     "MLP",
@@ -17,4 +17,7 @@ __all__ = [
     "EmpiricalNormalization",
     "HiddenState",
     "Memory",
+    "L2Norm",
+    "SimNorm",
+    "MoE",
 ]

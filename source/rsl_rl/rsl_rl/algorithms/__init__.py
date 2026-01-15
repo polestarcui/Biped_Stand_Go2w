@@ -7,5 +7,6 @@
 
 from .distillation import Distillation
 from .ppo import PPO
+from .moe_cts import MoECTS
 
-__all__ = ["PPO", "Distillation"]
+__all__ = ["PPO", "Distillation", "MoECTS"]

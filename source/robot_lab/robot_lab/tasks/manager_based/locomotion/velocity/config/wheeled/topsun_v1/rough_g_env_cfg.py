@@ -311,9 +311,15 @@ class ObservationsCfg:
         def __post_init__(self):
             self.enable_corruption = False
             self.concatenate_terms = True
-
+            
+    @configclass
+    class SingleObsCfg(PolicyCfg):
+        def __post_init__(self):
+            self.history_length = 1
+    
     policy: PolicyCfg = PolicyCfg()
     critic: CriticCfg = CriticCfg()
+    single_obs: SingleObsCfg = SingleObsCfg() # Used to obtain the current-timestep observation for the MoE CTS model
 
 @configclass
 class EventCfg:
