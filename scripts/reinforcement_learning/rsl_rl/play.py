@@ -64,8 +64,8 @@ simulation_app = app_launcher.app
 import gymnasium as gym
 import time
 import torch
-from scripts.reinforcement_learning.utils import camera_follow
-from rsl_rl.runners import DistillationRunner, OnPolicyRunner
+# from scripts.reinforcement_learning.utils import camera_follow
+from rsl_rl.runners import DistillationRunner, OnPolicyRunner, OnPolicyRunnerCTS
 
 from isaaclab.devices import Se2Keyboard, Se2KeyboardCfg
 from isaaclab.envs import (
@@ -155,6 +155,8 @@ def main(env_cfg: ManagerBasedRLEnvCfg | DirectRLEnvCfg | DirectMARLEnvCfg, agen
         runner = OnPolicyRunner(env, agent_cfg.to_dict(), log_dir=None, device=agent_cfg.device)
     elif agent_cfg.class_name == "DistillationRunner":
         runner = DistillationRunner(env, agent_cfg.to_dict(), log_dir=None, device=agent_cfg.device)
+    elif agent_cfg.class_name == "OnPolicyRunnerCTS":
+        runner = OnPolicyRunnerCTS(env, agent_cfg.to_dict(), log_dir=log_dir, device=agent_cfg.device)
     else:
         raise ValueError(f"Unsupported runner class: {agent_cfg.class_name}")
     runner.load(resume_path)
@@ -206,8 +208,8 @@ def main(env_cfg: ManagerBasedRLEnvCfg | DirectRLEnvCfg | DirectMARLEnvCfg, agen
             if timestep == args_cli.video_length:
                 break
 
-        if args_cli.keyboard:
-            camera_follow(env)
+        # if args_cli.keyboard:
+        #     camera_follow(env)
 
         # time delay for real-time evaluation
         sleep_time = dt - (time.time() - start_time)

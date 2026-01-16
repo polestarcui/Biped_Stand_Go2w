@@ -269,7 +269,8 @@ class OnPolicyRunnerCTS:
                 self.policy_cfg["critic_obs_normalization"] = self.cfg["empirical_normalization"]
 
         # Initialize the policy
-        actor_critic_class = resolve_callable(self.policy_cfg.pop("class_name"))
+        # actor_critic_class = resolve_callable(self.policy_cfg.pop("class_name"))
+        actor_critic_class = eval(self.policy_cfg.pop("class_name")) # temporally use eval to avoid import bugs
         actor_critic: ActorCriticMoECTS = actor_critic_class(
             obs, self.cfg["obs_groups"], self.env.num_actions, **self.policy_cfg
         ).to(self.device)
@@ -280,7 +281,8 @@ class OnPolicyRunnerCTS:
         )
 
         # Initialize the algorithm
-        alg_class = resolve_callable(self.alg_cfg.pop("class_name"))
+        # alg_class = resolve_callable(self.alg_cfg.pop("class_name"))
+        alg_class = eval(self.alg_cfg.pop("class_name")) # temporally use eval to avoid import bugs
         alg: MoECTS = alg_class(
             actor_critic, storage, self.env.num_envs, device=self.device, **self.alg_cfg, multi_gpu_cfg=self.multi_gpu_cfg
         )
