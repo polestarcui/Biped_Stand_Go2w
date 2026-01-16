@@ -589,3 +589,11 @@ class Topsun250RoughEnvCfg(ManagerBasedRLEnvCfg):
         else:
             if self.scene.terrain.terrain_generator is not None:
                 self.scene.terrain.terrain_generator.curriculum = False
+
+class TopsunWYHRoughEnvCfgV0(Topsun250RoughEnvCfg):
+    def __post_init__(self):
+        super().__post_init__()
+        self.commands.base_velocity.rough_terrain_level = 9
+        self.commands.base_velocity.ranges = mdp.UniformVelocityCommandCfg.Ranges(
+            lin_vel_x=(-1.5, 1.5), lin_vel_y=(-1.0, 1.0), ang_vel_z=(-1.0, 1.0), heading=(-math.pi, math.pi)
+        )

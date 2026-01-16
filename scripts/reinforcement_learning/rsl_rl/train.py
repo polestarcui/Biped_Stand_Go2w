@@ -75,7 +75,9 @@ if version.parse(installed_version) < version.parse(RSL_RL_VERSION):
 import gymnasium as gym
 import torch
 from datetime import datetime
-from scripts.reinforcement_learning.utils import Logger
+
+# local imports
+from utils import Logger
 
 import omni
 from rsl_rl.runners import DistillationRunner, OnPolicyRunner, OnPolicyRunnerCTS

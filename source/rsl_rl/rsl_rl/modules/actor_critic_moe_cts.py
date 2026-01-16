@@ -84,10 +84,11 @@ class ActorCriticMoECTS(nn.Module):
             num_critic_obs += obs[obs_group].shape[-1]
         
         # MLP input dimensions (teacher, student, actor, critic)
-        num_single_obs = obs['single_obs'].shape[-1]
+        self.num_actor_obs = num_actor_obs
+        self.num_single_obs = obs['single_obs'].shape[-1]
         mlp_input_dim_t = num_critic_obs
         mlp_input_dim_s = num_actor_obs
-        mlp_input_dim_a = latent_dim + num_single_obs
+        mlp_input_dim_a = latent_dim + self.num_single_obs
         mlp_input_dim_c = latent_dim + num_critic_obs
 
         # Teacher encoder
@@ -119,8 +120,8 @@ class ActorCriticMoECTS(nn.Module):
         # Actor observation normalization
         self.actor_obs_normalization = actor_obs_normalization
         if actor_obs_normalization:
-            self.actor_obs_normalizer = EmpiricalNormalization(num_actor_obs)
-            self.single_obs_normalizer = EmpiricalNormalization(num_single_obs)
+            self.actor_obs_normalizer = EmpiricalNormalization(self.num_actor_obs)
+            self.single_obs_normalizer = EmpiricalNormalization(self.num_single_obs)
         else:
             self.actor_obs_normalizer = torch.nn.Identity()
             self.single_obs_normalizer = torch.nn.Identity()
