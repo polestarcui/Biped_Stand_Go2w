@@ -17,7 +17,6 @@ import sys
 from isaaclab.app import AppLauncher
 
 # local imports
-sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 import cli_args  # isort: skip
 from utils import export_cts_policy_as_jit, export_cts_policy_as_onnx
 
