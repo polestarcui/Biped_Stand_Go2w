@@ -56,7 +56,8 @@ class TopsunSceneCfg(InteractiveSceneCfg):
     terrain = TerrainImporterCfg(
         prim_path="/World/ground",
         terrain_type="generator",
-        terrain_generator=ROUGH_TERRAINS_CFG,
+        # terrain_generator=ROUGH_TERRAINS_CFG,
+        terrain_generator=mdp.ROUGH_RAILS_CFG,
         max_init_terrain_level=5,
         collision_group=-1,
         physics_material=sim_utils.RigidBodyMaterialCfg(
@@ -431,7 +432,7 @@ class RewardsCfg:
             "sensor_cfg": SceneEntityCfg("height_scanner_log"),
             "log_manager": "terrain_scan",
             "height_threshold": 0.03,
-            "terrain_reward_scale": 1.0,
+            "terrain_reward_scale": 0.0,
             "target_height": 0.50 
         }
     )

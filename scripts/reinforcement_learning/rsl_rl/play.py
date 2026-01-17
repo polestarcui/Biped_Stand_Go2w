@@ -191,6 +191,7 @@ def main(env_cfg: ManagerBasedRLEnvCfg | DirectRLEnvCfg | DirectMARLEnvCfg, agen
 
     dt = env.unwrapped.step_dt
 
+    # env.unwrapped.eye = (1.1, 3.3, 0.9)
     # reset environment
     obs = env.get_observations()
     timestep = 0
@@ -210,9 +211,7 @@ def main(env_cfg: ManagerBasedRLEnvCfg | DirectRLEnvCfg | DirectMARLEnvCfg, agen
             # Exit the play loop after recording one video
             if timestep == args_cli.video_length:
                 break
-
-        # if args_cli.keyboard:
-        #     camera_follow(env)
+        # camera_follow(env)
 
         # time delay for real-time evaluation
         sleep_time = dt - (time.time() - start_time)

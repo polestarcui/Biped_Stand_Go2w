@@ -77,10 +77,6 @@ __pycache__/
 *.npz
 *.npy
 
-# large meshes (optional)
-*.stl
-*.dae
-
 # Large ML artifacts (do not commit)
 *.pt
 *.pth
