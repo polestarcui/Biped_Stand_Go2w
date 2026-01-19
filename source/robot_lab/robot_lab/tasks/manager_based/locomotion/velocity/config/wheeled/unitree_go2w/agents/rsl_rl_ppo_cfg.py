@@ -8,8 +8,8 @@ from isaaclab_rl.rsl_rl import RslRlOnPolicyRunnerCfg, RslRlPpoActorCriticCfg, R
 @configclass
 class UnitreeGo2WRoughPPORunnerCfg(RslRlOnPolicyRunnerCfg):
     num_steps_per_env = 24
-    max_iterations = 20000
-    save_interval = 100
+    max_iterations = 150000
+    save_interval = 500
     experiment_name = "unitree_go2w_rough"
     policy = RslRlPpoActorCriticCfg(
         init_noise_std=1.0,
@@ -79,10 +79,10 @@ class RslRlMoeCtsAlgorithmCfg(RslRlPpoAlgorithmCfg):
 
 @configclass
 class TopsunRoughMoECTSRunnerCfg(RslRlOnPolicyRunnerCfg):
-    experiment_name = "go2_moe_cts"
+    experiment_name = "go2w_moe_cts"
     class_name = "OnPolicyRunnerCTS"
     num_steps_per_env = 24
-    max_iterations = 80000
-    save_interval = 1000
+    max_iterations = 150000
+    save_interval = 500
     policy = RslRlMoeCtsActorCriticCfg()
     algorithm = RslRlMoeCtsAlgorithmCfg()

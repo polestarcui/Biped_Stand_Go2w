@@ -2,3 +2,16 @@ python scripts/reinforcement_learning/rsl_rl/train.py --task=Topsun-ghw-v0 --hea
 python scripts/reinforcement_learning/rsl_rl/play.py --task=Topsun-ghw-v0
 python scripts/reinforcement_learning/rsl_rl/train.py --task=Go2w-ghw-moects-v0 --headless
 tensorboard --logdir /home/xjtu/code/robot_lab/logs/rsl_rl/ghw
+
+
+# wyh cmds
+python scripts/reinforcement_learning/rsl_rl/train.py \
+    --task=Topsun-wyh-v0 --headless --experiment_name=topsun_moe_cts \
+    --run_name=resume --num_envs=8192 \
+    --resume --checkpoint=model_60000.pt
+
+python scripts/reinforcement_learning/rsl_rl/train.py \
+    --task=Go2w-wyh-ppo-v0 --headless --experiment_name=go2w_ppo \
+    --run_name=default --num_envs=8192
+
+OMNI_KIT_ALLOW_ROOT=1

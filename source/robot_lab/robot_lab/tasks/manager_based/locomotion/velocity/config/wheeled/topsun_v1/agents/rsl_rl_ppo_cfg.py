@@ -4,8 +4,8 @@ from isaaclab_rl.rsl_rl import RslRlOnPolicyRunnerCfg, RslRlPpoActorCriticCfg, R
 @configclass
 class TopsunRoughPPORunnerCfg(RslRlOnPolicyRunnerCfg):
     num_steps_per_env = 24
-    max_iterations = 1500
-    save_interval = 1000
+    max_iterations = 150000
+    save_interval = 500
     experiment_name = "topsun_rough" 
     
     policy = RslRlPpoActorCriticCfg(
@@ -78,7 +78,7 @@ class TopsunRoughMoECTSRunnerCfg(RslRlOnPolicyRunnerCfg):
     experiment_name = "topsun_moe_cts"
     class_name = "OnPolicyRunnerCTS"
     num_steps_per_env = 24
-    max_iterations = 80000
+    max_iterations = 150000
     save_interval = 500
     policy = RslRlMoeCtsActorCriticCfg()
     algorithm = RslRlMoeCtsAlgorithmCfg()
