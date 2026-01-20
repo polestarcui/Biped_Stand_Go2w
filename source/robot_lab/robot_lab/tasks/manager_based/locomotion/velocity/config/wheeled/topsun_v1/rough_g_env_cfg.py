@@ -55,7 +55,7 @@ class TopsunSceneCfg(InteractiveSceneCfg):
 
     terrain = TerrainImporterCfg(
         prim_path="/World/ground",
-        terrain_type="generator",
+        terrain_type="generator",   
         # terrain_generator=ROUGH_TERRAINS_CFG,
         # terrain_generator=mdp.ROUGH_RAILS_CFG,
         terrain_generator=mdp.ROUGH_TEST_CFG,
@@ -588,7 +588,7 @@ class Topsun250RoughEnvCfg(ManagerBasedRLEnvCfg):
         """Post initialization."""
         # General settings
         self.decimation = 4
-        self.episode_length_s = 20.0
+        self.episode_length_s = 25.0
         # Simulation settings
         self.sim.dt = 0.005
         self.sim.render_interval = self.decimation
