@@ -644,7 +644,23 @@ class TopsunRoughEnvCfgV0DR(TopsunRoughEnvCfgV0):
                 "torque_range": (-10.0, 10.0),
             },
         )
-
+        
+        self.events.reset_base = EventTerm(
+            func=mdp.reset_root_state_uniform,
+            mode="reset",
+            params={
+                "pose_range": {"x": (-0.5, 0.5), "y": (-0.5, 0.5), "z": (0.0, 0.2), "yaw": (-3.14, 3.14)},
+                "velocity_range": {
+                    "x": (-0.5, 0.5),
+                    "y": (-0.5, 0.5),
+                    "z": (-0.5, 0.5),
+                    "roll": (-0.5, 0.5),
+                    "pitch": (-0.5, 0.5),
+                    "yaw": (-0.5, 0.5),
+                },
+            },
+        )
+        
         # self.events.reset_base = EventTerm(
         #     func=mdp.reset_root_state_uniform,
         #     mode="reset",

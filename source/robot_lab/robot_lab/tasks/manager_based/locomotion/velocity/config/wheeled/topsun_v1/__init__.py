@@ -25,11 +25,11 @@ gym.register(
 # 2. 注册崎岖地形环境 (Rough) - 进阶训练
 gym.register(
     id="Topsun-wyh-v0",
-    entry_point="robot_lab.tasks.manager_based.locomotion.velocity.envs.cj_robot_manager:CjRobotManager",
+    entry_point="robot_lab.tasks.manager_based.locomotion.velocity.envs.cj_robot_manager:ActionDelayCjRobotManager",
     disable_env_checker=True,
     kwargs={
         # 你的崎岖环境配置类 (注意文件名是 env_cfg)
-        "env_cfg_entry_point": f"{__name__}.rough_w_env_cfg:TopsunRoughEnvCfgV0",
+        "env_cfg_entry_point": f"{__name__}.rough_w_env_cfg:TopsunRoughEnvCfgV0DR",
         # 你的崎岖 PPO 配置类
         "rsl_rl_cfg_entry_point": f"{agents.__name__}.rsl_rl_ppo_cfg:TopsunRoughMoECTSRunnerCfg",
     },
