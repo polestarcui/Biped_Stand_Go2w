@@ -693,35 +693,40 @@ class TopsunRoughEnvCfgV0DR(TopsunRoughEnvCfgV0):
             },
         )
         
-        # self.events.reset_base = EventTerm(
-        #     func=mdp.reset_root_state_uniform,
-        #     mode="reset",
-        #     params = {
-        #         "pose_range": {
-        #             "x": (-0.5, 0.5),
-        #             "y": (-0.5, 0.5),
-        #             "z": (0.0, 0.2),
-        #             "roll": (-3.14, 3.14),
-        #             "pitch": (-3.14, 3.14),
-        #             "yaw": (-3.14, 3.14),
-        #         },
-        #         "velocity_range": {
-        #             "x": (-0.5, 0.5),
-        #             "y": (-0.5, 0.5),
-        #             "z": (-0.5, 0.5),
-        #             "roll": (-0.5, 0.5),
-        #             "pitch": (-0.5, 0.5),
-        #             "yaw": (-0.5, 0.5),
-        #         },
-        #     }
-        # )
-        
-class TopsunRoughEnvCfgV0DRHard(TopsunRoughEnvCfgV0DR):
-    def __post_init__(self):
-        super().__post_init__()
-        self.scene.terrain.terrain_generator = mdp.ROUGH_HARD_CFG
-
 class TopsunRoughEnvCfgV1DR(TopsunRoughEnvCfgV0DR):
     def __post_init__(self):
         super().__post_init__()
-        self.events.randomize_push_robot.interval_range_s = (4.0, 6.0)
+        
+        # events modifications
+        self.events.randomize_actuator_gains.params["stiffness_distribution_params"] = (0.9, 1.1)
+        self.events.randomize_actuator_gains.params["damping_distribution_params"] = (0.9, 1.1)
+        self.events.randomize_rigid_body_material = EventTerm(
+            func=mdp.randomize_rigid_body_material,
+            mode="startup",
+            params={
+                "asset_cfg": SceneEntityCfg("robot", body_names=".*"),
+                "static_friction_range": (0.2, 1.25),
+                "dynamic_friction_range": (0.2, 1.25),
+                "restitution_range": (0.0, 0.5),
+                "num_buckets": 128,
+            },
+        )        
+        self.events.randomize_push_robot = EventTerm(
+            func=mdp.push_by_setting_velocity,
+            mode="interval",
+            interval_range_s=(4.0, 4.0),
+            params={
+                "velocity_range": {
+                    "x": (-0.5, 0.5), 
+                    "y": (-0.5, 0.5),
+                    "roll": (-0.7, 0.7),
+                    "pitch": (-0.7, 0.7),
+                    "yaw": (-0.7, 0.7)
+                }
+            }
+        )
+
+class TopsunRoughEnvCfgV1DRHard(TopsunRoughEnvCfgV1DR):
+    def __post_init__(self):
+        super().__post_init__()
+        self.scene.terrain.terrain_generator = mdp.ROUGH_HARD_CFG
