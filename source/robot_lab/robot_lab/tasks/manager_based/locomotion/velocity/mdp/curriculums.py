@@ -95,6 +95,90 @@ def command_levels_ang_vel(
 
     return torch.tensor(base_velocity_ranges.ang_vel_z[1], device=env.device)
 
+def command_curriculum(
+    env: ManagerBasedRLEnv,
+    env_ids: Sequence[int],
+    command_term_name: str,
+    num_steps_per_iter: int = 24,
+) -> float:
+    """
+    阶跃式指令课程 (数据存储在 CommandCfg 中)。
+    """
+    try:
+        cmd_term = env.command_manager.get_term(command_term_name)
+        cmd_cfg = cmd_term.cfg
+    except LookupError:
+        return 0.0
+
+    if not cmd_cfg.curriculum_schedule:
+        return 0.0
+
+    current_iter = env.common_step_counter // num_steps_per_iter
+    schedule = cmd_cfg.curriculum_schedule
+    
+    for i in range(len(schedule) - 1, -1, -1):
+        stage = schedule[i]
+        
+        if current_iter >= stage['iter']:
+            for t_name, active_range in cmd_cfg.ranges.items():
+                
+                hard_limit = cmd_cfg.terrain_max_ranges.get(t_name)
+                if hard_limit is None:
+                    continue
+
+                def get_intersection(target_val, limit_val):
+                    new_min = max(target_val[0], limit_val[0])
+                    new_max = min(target_val[1], limit_val[1])
+                    return [new_min, new_max]
+
+                if 'lin_vel_x' in stage:
+                    new_range = get_intersection(stage['lin_vel_x'], hard_limit.lin_vel_x)
+                    active_range.lin_vel_x[0] = new_range[0]
+                    active_range.lin_vel_x[1] = new_range[1]
+                
+                if 'lin_vel_y' in stage:
+                    new_range = get_intersection(stage['lin_vel_y'], hard_limit.lin_vel_y)
+                    active_range.lin_vel_y[0] = new_range[0]
+                    active_range.lin_vel_y[1] = new_range[1]
+                    
+                if 'ang_vel_yaw' in stage:
+                    new_range = get_intersection(stage['ang_vel_yaw'], hard_limit.ang_vel_z)
+                    active_range.ang_vel_z[0] = new_range[0]
+                    active_range.ang_vel_z[1] = new_range[1]
+                    
+                if 'heading' in stage and hasattr(active_range, 'heading'):
+                    new_range = get_intersection(stage['heading'], hard_limit.heading)
+                    active_range.heading[0] = new_range[0]
+                    active_range.heading[1] = new_range[1]
+
+            schedule.pop(i)
+            break
+
+    first_key = list(cmd_cfg.ranges.keys())[0]
+    return cmd_cfg.ranges[first_key].lin_vel_x[1]
+
+def gradual_ref_stand_modification(
+    env: ManagerBasedRLEnv, 
+    env_ids: Sequence[int],
+    term_name: str,
+    initial: float,
+    final: float,
+    start_it: int,
+    end_it: int,
+):
+    current_it = env.common_step_counter // 24
+    if current_it < start_it:
+        return
+
+    if current_it >= end_it:
+        new = final
+    else:
+        new = (current_it - start_it) / (end_it - start_it) * (final - initial) + initial
+
+    term = env.command_manager.get_term(term_name)
+    term.cfg.rel_standing_envs = new
+    
+
 def gradual_reward_weight_modification(
     env: ManagerBasedRLEnv, 
     env_ids: Sequence[int],
@@ -117,3 +201,23 @@ def gradual_reward_weight_modification(
     term_cfg = env.reward_manager.get_term_cfg(term_name)
     term_cfg.weight = new_weight
     env.reward_manager.set_term_cfg(term_name, term_cfg)
+    
+def terrain_levels_vel_gym(env: ManagerBasedRLEnv, env_ids: Sequence[int]) -> float:
+    """
+    使用 max_move_distance 而非 reset 时的瞬间位移, 比较标准基于 commands_xy_accumulation
+    """
+    terrain = env.scene.terrain
+    command = env.command_manager.get_term("base_velocity")
+
+    max_move_dist = command.max_move_distance[env_ids]
+    cmd_accum = command.commands_xy_accumulation[env_ids]
+    
+    resampling_time = command.cfg.resampling_time_range[0]
+    zero_prob = command.cfg.rel_standing_envs 
+    
+    move_up = max_move_dist > terrain.cfg.terrain_generator.size[0] / 2
+    target_dist = torch.norm(cmd_accum, dim=1) * (resampling_time * (1 - zero_prob))
+    move_down = (max_move_dist < target_dist * 0.5) * ~move_up
+    terrain.update_env_origins(env_ids, move_up, move_down)
+
+    return torch.mean(terrain.terrain_levels.float()) # type: ignore

@@ -57,7 +57,8 @@ class TopsunSceneCfg(InteractiveSceneCfg):
         prim_path="/World/ground",
         terrain_type="generator",
         # terrain_generator=ROUGH_TERRAINS_CFG,
-        terrain_generator=mdp.ROUGH_RAILS_CFG,
+        # terrain_generator=mdp.ROUGH_RAILS_CFG,
+        terrain_generator=mdp.ROUGH_TEST_CFG,
         max_init_terrain_level=5,
         collision_group=-1,
         physics_material=sim_utils.RigidBodyMaterialCfg(
@@ -173,20 +174,43 @@ class TopsunSceneCfg(InteractiveSceneCfg):
 @configclass
 class CommandsCfg:
     """Command specifications for the MDP."""
-    base_velocity = mdp.AsyncJoystickCommandPhaseCfg(
+    base_velocity = mdp.UniformVelTerrainCmdCfg(
         asset_name="robot",
-        resampling_time_range=(10.0, 10.0),
-        rel_standing_envs=0.02,
+        resampling_time_range=(5.0, 5.0),
+        rel_standing_envs=0.1,
         rel_heading_envs=1.0,
         heading_command=True,
         heading_control_stiffness=0.5,
         debug_vis=True,
         cycle_time=0.5,
         rough_terrain_level=9,
-        ranges=mdp.UniformVelocityCommandCfg.Ranges(
-            lin_vel_x=(-1.0, 1.0), lin_vel_y=(-1.0, 1.0), ang_vel_z=(-1.0, 1.0), heading=(-math.pi, math.pi)
-            # lin_vel_x=(0.0, 0.0), lin_vel_y=(-0.0, 0.0), ang_vel_z=(-1.0, -1.0), heading=(0.0, 0.0)
+        ranges = mdp.UniformVelocityCommandCfg.Ranges(
+            lin_vel_x=(-0.5, 0.5), lin_vel_y=(-0.5, 0.5), ang_vel_z=(-1.0, 1.0), heading=(-math.pi, math.pi)
         ),
+        terrain_max_ranges={
+            "pyramid_stairs": mdp.UniformVelocityCommandCfg.Ranges(
+            lin_vel_x=(-1.0, 1.0), lin_vel_y=(-1.0, 1.0), ang_vel_z=(-1.0, 1.0), heading=(-math.pi, math.pi)
+        ),
+            "pyramid_stairs_inv": mdp.UniformVelocityCommandCfg.Ranges(
+            lin_vel_x=(-1.0, 1.0), lin_vel_y=(-1.0, 1.0), ang_vel_z=(-1.0, 1.0), heading=(-math.pi, math.pi)
+        ),
+            "box": mdp.UniformVelocityCommandCfg.Ranges(
+            lin_vel_x=(-1.0, 1.0), lin_vel_y=(-1.0, 1.0), ang_vel_z=(-1.0, 1.0), heading=(-math.pi, math.pi)
+        ),
+            "flat": mdp.UniformVelocityCommandCfg.Ranges(
+            lin_vel_x=(-2.0, 2.0), lin_vel_y=(-1.0, 1.0), ang_vel_z=(-2.0, 2.0), heading=(-math.pi, math.pi)
+        ),
+            "hf_pyramid_slope": mdp.UniformVelocityCommandCfg.Ranges(
+            lin_vel_x=(-1.5, 1.5), lin_vel_y=(-1.0, 1.0), ang_vel_z=(-1.5, 1.5), heading=(-math.pi, math.pi)
+        ),
+            "hf_pyramid_slope_inv": mdp.UniformVelocityCommandCfg.Ranges(
+            lin_vel_x=(-1.5, 1.5), lin_vel_y=(-1.0, 1.0), ang_vel_z=(-1.5, 1.5), heading=(-math.pi, math.pi)
+        ),
+            },
+        curriculum_schedule=[
+        {'iter': 50000, 'lin_vel_x': [-2.0, 2.0], 'lin_vel_y': [-1.0, 1.0], 'ang_vel_yaw': [-2.0, 2.0], 'heading': [-1.57, 1.57]},
+        {'iter': 20000, 'lin_vel_x': [-1.0, 1.0], 'lin_vel_y': [-1.0, 1.0], 'ang_vel_yaw': [-1.5, 1.5], 'heading': [-1.57, 1.57]},
+        ], # 根据iter倒序排布
     )
 
 @configclass
@@ -258,7 +282,7 @@ class ObservationsCfg:
             scale=1.0,
         )
         def __post_init__(self):
-            self.history_length = 10
+            self.history_length = 5
             self.enable_corruption = True
             self.concatenate_terms = True
             self.flatten_history_dim = True
@@ -432,7 +456,7 @@ class RewardsCfg:
             "sensor_cfg": SceneEntityCfg("height_scanner_log"),
             "log_manager": "terrain_scan",
             "height_threshold": 0.03,
-            "terrain_reward_scale": 0.0,
+            "terrain_reward_scale": 1.0,
             "target_height": 0.50 
         }
     )
@@ -520,13 +544,17 @@ class TerminationsCfg:
 @configclass
 class CurriculumCfg:
     """Curriculum terms for the MDP."""
-    terrain_levels = CurrTerm(func=mdp.terrain_levels_vel)
-    base_linear_velocity = CurrTerm(mdp.gradual_reward_weight_modification, 
-                                    params={"term_name": "lin_vel_z_l2",
-                                            "initial_weight": -2.0,
-                                            "final_weight": -0.0,
-                                            "start_it": 0,
-                                            "end_it": 2000})    
+    terrain_levels = CurrTerm(func=mdp.terrain_levels_vel_gym)
+    base_linear_velocity = CurrTerm(mdp.gradual_reward_weight_modification, params={
+        "term_name": "lin_vel_z_l2", "initial_weight": -2.0, "final_weight": -0.0, "start_it": 0, "end_it": 2000
+        })
+    ref_stand_envs = CurrTerm(mdp.gradual_ref_stand_modification, params={
+        "term_name": "base_velocity", "initial": 0.0, "final": 0.1, "start_it": 0, "end_it": 1500
+        })
+    command_curr = CurrTerm(mdp.command_curriculum, params={
+        "command_term_name": "base_velocity", "num_steps_per_iter": 24, 
+        })
+
 
 @configclass
 class LogCfg:
@@ -560,7 +588,7 @@ class Topsun250RoughEnvCfg(ManagerBasedRLEnvCfg):
         """Post initialization."""
         # General settings
         self.decimation = 4
-        self.episode_length_s = 30.0
+        self.episode_length_s = 20.0
         # Simulation settings
         self.sim.dt = 0.005
         self.sim.render_interval = self.decimation
