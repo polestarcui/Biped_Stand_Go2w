@@ -37,7 +37,7 @@ gym.register(
 
 gym.register(
     id="Topsun-ghw-v0",
-    entry_point="robot_lab.tasks.manager_based.locomotion.velocity.envs.cj_robot_manager:CjRobotManager",
+    entry_point="robot_lab.tasks.manager_based.locomotion.velocity.envs.cj_robot_manager:ActionDelayCjRobotManager",
     disable_env_checker=True,
     kwargs={
         "env_cfg_entry_point": f"{__name__}.rough_g_env_cfg:Topsun250RoughEnvCfg",

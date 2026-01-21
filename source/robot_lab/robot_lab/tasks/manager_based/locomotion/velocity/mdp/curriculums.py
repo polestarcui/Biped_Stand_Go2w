@@ -129,27 +129,23 @@ def command_curriculum(
                 def get_intersection(target_val, limit_val):
                     new_min = max(target_val[0], limit_val[0])
                     new_max = min(target_val[1], limit_val[1])
-                    return [new_min, new_max]
+                    return (new_min, new_max)
 
                 if 'lin_vel_x' in stage:
                     new_range = get_intersection(stage['lin_vel_x'], hard_limit.lin_vel_x)
-                    active_range.lin_vel_x[0] = new_range[0]
-                    active_range.lin_vel_x[1] = new_range[1]
+                    active_range.lin_vel_x = new_range
                 
                 if 'lin_vel_y' in stage:
                     new_range = get_intersection(stage['lin_vel_y'], hard_limit.lin_vel_y)
-                    active_range.lin_vel_y[0] = new_range[0]
-                    active_range.lin_vel_y[1] = new_range[1]
+                    active_range.lin_vel_y = new_range
                     
                 if 'ang_vel_yaw' in stage:
                     new_range = get_intersection(stage['ang_vel_yaw'], hard_limit.ang_vel_z)
-                    active_range.ang_vel_z[0] = new_range[0]
-                    active_range.ang_vel_z[1] = new_range[1]
+                    active_range.ang_vel_z = new_range
                     
                 if 'heading' in stage and hasattr(active_range, 'heading'):
                     new_range = get_intersection(stage['heading'], hard_limit.heading)
-                    active_range.heading[0] = new_range[0]
-                    active_range.heading[1] = new_range[1]
+                    active_range.heading = new_range
 
             schedule.pop(i)
             break

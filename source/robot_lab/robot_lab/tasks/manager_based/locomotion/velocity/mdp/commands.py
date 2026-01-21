@@ -673,6 +673,7 @@ class UniformVelTerrainCmd(CommandTerm):
             self.vel_command_b[selected_envs, 1] = 0
             r_terrain = torch.empty(selected_envs.shape[0], device=self.device)
             self.heading_target[selected_envs] = r_terrain.uniform_(0, 0)
+            self.stop_heading[selected_envs] = False
             
         self.phase[env_ids] = torch.rand((len(env_ids), 1), device=self.device)
         self.commands_xy_accumulation[env_ids] += self.vel_command_b[env_ids, :2]
