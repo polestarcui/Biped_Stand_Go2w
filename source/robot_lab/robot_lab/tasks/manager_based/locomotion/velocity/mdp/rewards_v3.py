@@ -464,6 +464,40 @@ def contact_phase_reward(
     reward = torch.where(terrain_roughness < height_threshold, base_reward, base_reward * terrain_reward_scale)
     return reward
 
+
+def stand_stance_reward(
+    env,
+    sensor_cfg: SceneEntityCfg,
+    log_manager: str,
+    terrain_reward_scale: float,
+    height_threshold: float = 0.03,
+    contact_force_threshold: float = 1.0,
+    vel_switch_threshold: float = 0.1,
+) -> torch.Tensor:
+
+    base_vel_cmd = env.command_manager.get_command("base_velocity")  # [B, C]
+    vy = base_vel_cmd[:, 1]        # lateral velocity
+
+    contact_sensor: ContactSensor = env.scene.sensors[sensor_cfg.name]
+    net_contact_forces = contact_sensor.data.net_forces_w_history
+    # net_contact_forces: [B, T_hist, num_bodies, 3]
+    is_contact = (
+        torch.max(
+            torch.norm(net_contact_forces[:, :, sensor_cfg.body_ids], dim=-1),  # [B, T_hist, num_legs]
+            dim=1,
+        )[0] > contact_force_threshold
+    )  # [B, num_legs] bool
+
+    num_legs = is_contact.shape[1]
+    should_stand_stance = vy.abs() < vel_switch_threshold
+    base_reward = is_contact.sum(dim=1).to(torch.float32) / float(num_legs)  # [B]
+    base_reward = base_reward * should_stand_stance.float()
+
+    terrain_roughness = env.log_manager.get_episode_sums(log_manager)
+    reward = torch.where(terrain_roughness < height_threshold, base_reward, base_reward * terrain_reward_scale)
+    return reward
+
+
 def track_foot_height_guided_per_leg_stable(
     env,
     command_name: str,

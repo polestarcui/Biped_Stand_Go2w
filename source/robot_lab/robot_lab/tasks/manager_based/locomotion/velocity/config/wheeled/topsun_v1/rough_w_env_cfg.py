@@ -599,6 +599,7 @@ class Topsun250RoughEnvCfg(ManagerBasedRLEnvCfg):
         # Physics material settings from subclass
         self.sim.physics_material = self.scene.terrain.physics_material
         self.sim.physx.gpu_max_rigid_patch_count = 10 * 2**15
+        self.sim.physx.gpu_collision_stack_size = int(128 * 1024 * 1024)  # 128 MB
 
         # Update sensor periods
         if self.scene.height_scanner is not None:
@@ -626,9 +627,9 @@ class Topsun250RoughEnvCfg(ManagerBasedRLEnvCfg):
 class TopsunRoughEnvCfgV0(Topsun250RoughEnvCfg):
     def __post_init__(self):
         super().__post_init__()
-        # self.commands.base_velocity.rough_terrain_level = 0
+        # self.commands.base_velocity.rough_terrain_level = 20
         # self.commands.base_velocity.ranges = mdp.UniformVelocityCommandCfg.Ranges(
-        #     lin_vel_x=(-1.5, 1.5), lin_vel_y=(-1.0, 1.0), ang_vel_z=(-1.0, 1.0), heading=(-math.pi, math.pi)
+        #     lin_vel_x=(1.0, 1.0), lin_vel_y=(0.0, 0.0), ang_vel_z=(0.0, 0.0), heading=(-math.pi, math.pi)
         # )
         
 @configclass
@@ -730,3 +731,95 @@ class TopsunRoughEnvCfgV1DRHard(TopsunRoughEnvCfgV1DR):
     def __post_init__(self):
         super().__post_init__()
         self.scene.terrain.terrain_generator = mdp.ROUGH_HARD_CFG
+
+class TopsunRoughEnvCfgV2DR(TopsunRoughEnvCfgV1DR):
+    def __post_init__(self):
+        super().__post_init__()
+        
+        self.observations.critic.base_lin_vel.scale = 2.0
+        self.observations.critic.height_scan.scale = 2.5
+        self.observations.critic.joint_acc = ObsTerm(
+            func=mdp.joint_acc,
+            params={"asset_cfg": SceneEntityCfg("robot", joint_names=ALL_JOINT_NAMES, preserve_order=True)},
+            clip=(-100.0, 100.0),
+            scale=1e-4,
+        )
+        self.observations.critic.joint_torque = ObsTerm(
+            func=mdp.joint_effort,
+            params={"asset_cfg": SceneEntityCfg("robot", joint_names=ALL_JOINT_NAMES, preserve_order=True)},
+            clip=(-100.0, 100.0),
+            scale=0.01,
+        )
+        self.observations.critic.contact_force = ObsTerm(
+            func=mdp.foot_contact_force_norm,
+            params={"sensor_cfg": SceneEntityCfg("contact_forces", body_names=FOOT_LINK_NAME)},
+            clip=(-100.0, 100.0),
+            scale=1e-3,
+        )        
+        
+        self.rewards.contact_phase = None
+        self.rewards.stand_stance = RewTerm(
+            func=mdp.stand_stance_reward,
+            weight=-1.0, 
+            params={
+                "sensor_cfg": SceneEntityCfg("contact_forces", body_names=FOOT_LINK_NAME),
+                "contact_force_threshold": 1.0,
+                "log_manager": "terrain_scan",
+                "terrain_reward_scale": 0.2,
+            }
+        )
+        
+        self.events.randomize_rigid_body_material = EventTerm(
+            func=mdp.randomize_rigid_body_material,
+            mode="startup",
+            params={
+                "asset_cfg": SceneEntityCfg("robot", body_names=".*"),
+                "static_friction_range": (0.5, 1.5),
+                "dynamic_friction_range": (0.5, 1.5),
+                "restitution_range": (0.0, 0.5),
+                "num_buckets": 512,
+                "make_consistent": True
+            },
+        )
+                
+        self.commands.base_velocity = mdp.UniformVelTerrainCmdCfg(
+            asset_name="robot",
+            resampling_time_range=(5.0, 5.0),
+            rel_standing_envs=0.1,
+            rel_heading_envs=1.0,
+            heading_command=True,
+            heading_control_stiffness=0.5,
+            debug_vis=True,
+            cycle_time=0.5,
+            rough_terrain_level=0,
+            use_phase_cmd=False,
+            ranges = mdp.UniformVelocityCommandCfg.Ranges(
+                lin_vel_x=(-1.0, 1.0), lin_vel_y=(-1.0, 1.0), ang_vel_z=(-1.5, 1.5), heading=(-1.57, 1.57)
+            ),
+            terrain_max_ranges={
+                "pyramid_stairs": mdp.UniformVelocityCommandCfg.Ranges( 
+                lin_vel_x=(-1.0, 1.0), lin_vel_y=(-1.0, 1.0), ang_vel_z=(-1.0, 1.0), heading=(-1.57, 1.57)
+            ),
+                "pyramid_stairs_inv": mdp.UniformVelocityCommandCfg.Ranges(
+                lin_vel_x=(-1.0, 1.0), lin_vel_y=(-1.0, 1.0), ang_vel_z=(-1.0, 1.0), heading=(-1.57, 1.57)
+            ),
+                "box": mdp.UniformVelocityCommandCfg.Ranges(
+                lin_vel_x=(-1.0, 1.0), lin_vel_y=(-1.0, 1.0), ang_vel_z=(-1.0, 1.0), heading=(-1.57, 1.57)
+            ),
+                "random_rough": mdp.UniformVelocityCommandCfg.Ranges(
+                lin_vel_x=(-1.5, 1.5), lin_vel_y=(-1.0, 1.0), ang_vel_z=(-1.5, 1.5), heading=(-1.57, 1.57)
+            ),
+                "flat": mdp.UniformVelocityCommandCfg.Ranges(
+                lin_vel_x=(-2.0, 2.0), lin_vel_y=(-1.0, 1.0), ang_vel_z=(-2.0, 2.0), heading=(-1.57, 1.57)
+            ),
+                "hf_pyramid_slope": mdp.UniformVelocityCommandCfg.Ranges(
+                lin_vel_x=(-1.5, 1.5), lin_vel_y=(-1.0, 1.0), ang_vel_z=(-1.5, 1.5), heading=(-1.57, 1.57)
+            ),
+                "hf_pyramid_slope_inv": mdp.UniformVelocityCommandCfg.Ranges(
+                lin_vel_x=(-1.5, 1.5), lin_vel_y=(-1.0, 1.0), ang_vel_z=(-1.5, 1.5), heading=(-1.57, 1.57)
+            ),
+                },
+            curriculum_schedule=[
+            {'iter': 10000, 'lin_vel_x': [-2.0, 2.0], 'lin_vel_y': [-1.0, 1.0], 'ang_vel_yaw': [-2.0, 2.0], 'heading': [-1.57, 1.57]},
+            ], # 根据iter倒序排布
+        )

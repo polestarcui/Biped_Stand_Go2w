@@ -414,7 +414,8 @@ class UniformVelTerrainCmd(CommandTerm):
         # -- metrics
         self.metrics["error_vel_xy"] = torch.zeros(self.num_envs, device=self.device)
         self.metrics["error_vel_yaw"] = torch.zeros(self.num_envs, device=self.device)
-        self.phase = torch.zeros(self.num_envs, 1, device=self.device)
+        if self.cfg.use_phase_cmd:
+            self.phase = torch.zeros(self.num_envs, 1, device=self.device)
         self.cycle_time = cfg.cycle_time
         self.max_angular_envs = cfg.max_angular_envs
         self.limit_vel_envs = cfg.limit_vel_envs
@@ -473,8 +474,10 @@ class UniformVelTerrainCmd(CommandTerm):
 
     @property
     def command(self) -> torch.Tensor:
-        phase = self.phase * 2 * torch.pi
-        return torch.cat([self.vel_command_b, torch.sin(phase), torch.cos(phase)], dim=-1)
+        if self.cfg.use_phase_cmd:
+            phase = self.phase * 2 * torch.pi
+            return torch.cat([self.vel_command_b, torch.sin(phase), torch.cos(phase)], dim=-1)
+        return self.vel_command_b
 
     def _update_metrics(self):
         # time for which the command was executed
@@ -674,8 +677,8 @@ class UniformVelTerrainCmd(CommandTerm):
             r_terrain = torch.empty(selected_envs.shape[0], device=self.device)
             self.heading_target[selected_envs] = r_terrain.uniform_(0, 0)
             self.stop_heading[selected_envs] = False
-            
-        self.phase[env_ids] = torch.rand((len(env_ids), 1), device=self.device)
+        if self.cfg.use_phase_cmd:
+            self.phase[env_ids] = torch.rand((len(env_ids), 1), device=self.device)
         self.commands_xy_accumulation[env_ids] += self.vel_command_b[env_ids, :2]
         
     def _update_command(self):
@@ -698,7 +701,8 @@ class UniformVelTerrainCmd(CommandTerm):
                     min=min_z,
                     max=max_z,
                 )
-        self.phase = self._env.episode_length_buf[:, None] * self._env.step_dt / self.cycle_time
+        if self.cfg.use_phase_cmd:
+            self.phase = self._env.episode_length_buf[:, None] * self._env.step_dt / self.cycle_time
         current_dist = torch.norm(self.robot.data.root_pos_w[:, :2] - self.env_origins[:, :2], dim=1)
         self.max_move_distance = torch.max(self.max_move_distance, current_dist)
 
@@ -785,3 +789,5 @@ class UniformVelTerrainCmdCfg(UniformVelocityCommandCfg):
     ranges: dict[str, mdp.UniformVelocityCommandCfg.Ranges] | mdp.UniformVelocityCommandCfg.Ranges = MISSING # 当前指令范围
     terrain_max_ranges: dict[str, mdp.UniformVelocityCommandCfg.Ranges] = MISSING # type:ignore 地形最大指令范围
     curriculum_schedule: list[dict] | None = None 
+    use_phase_cmd: bool = True
+    

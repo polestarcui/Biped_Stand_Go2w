@@ -102,6 +102,7 @@ class LogManager(ManagerBase):
         for term_idx, (name, term_cfg) in enumerate(zip(self._term_names, self._term_cfgs)):
             value = term_cfg.func(self._env, **term_cfg.params)
             self._episode_sums[name] = value
+
     def get_episode_sums(self,name) -> dict[str, torch.Tensor]:
         return self._episode_sums[name]
 
