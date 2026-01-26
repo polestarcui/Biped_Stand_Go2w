@@ -208,8 +208,8 @@ class CommandsCfg:
         ),
             },
         curriculum_schedule=[
-        {'iter': 10000, 'lin_vel_x': [-2.0, 2.0], 'lin_vel_y': [-1.0, 1.0], 'ang_vel_yaw': [-2.0, 2.0], 'heading': [-1.57, 1.57]},
-        {'iter': 5000, 'lin_vel_x': [-1.0, 1.0], 'lin_vel_y': [-1.0, 1.0], 'ang_vel_yaw': [-1.5, 1.5], 'heading': [-1.57, 1.57]},
+        {'iter': 10000, 'lin_vel_x': [-1.5, 1.5], 'lin_vel_y': [-1.0, 1.0], 'ang_vel_yaw': [-2.0, 2.0], 'heading': [-math.pi, math.pi]},
+        {'iter': 5000, 'lin_vel_x': [-1.0, 1.0], 'lin_vel_y': [-1.0, 1.0], 'ang_vel_yaw': [-1.5, 1.5], 'heading': [-math.pi, math.pi]},
         ], # 根据iter倒序排布
     )
 
@@ -411,17 +411,20 @@ class EventCfg:
     # External force torque event was removed (set to None) in subclass
 
     reset_base = EventTerm(
-        func=mdp.reset_root_state_uniform,
-        mode="reset",
-        params={
-            # Override params from subclass (Effectively fixed reset)
-            "pose_range": {"x": (-0.0, 0.0), "y": (-0.0, 0.0), "yaw": (-0, 0)},
-            "velocity_range": {
-                "x": (0.0, 0.0), "y": (0.0, 0.0), "z": (0.0, 0.0),
-                "roll": (0.0, 0.0), "pitch": (0.0, 0.0), "yaw": (0.0, 0.0),
+            func=mdp.reset_root_state_uniform,
+            mode="reset",
+            params={
+                "pose_range": {"x": (-0.5, 0.5), "y": (-0.5, 0.5), "z": (0.0, 0.2), "yaw": (-3.14, 3.14)},
+                "velocity_range": {
+                    "x": (-0.5, 0.5),
+                    "y": (-0.5, 0.5),
+                    "z": (-0.5, 0.5),
+                    "roll": (-0.5, 0.5),
+                    "pitch": (-0.5, 0.5),
+                    "yaw": (-0.5, 0.5),
+                },
             },
-        },
-    )
+        )
 
     reset_robot_joints = EventTerm(
         func=mdp.reset_joints_by_scale,
@@ -454,22 +457,6 @@ class EventCfg:
             },
         )
 
-    reset_base = EventTerm(
-            func=mdp.reset_root_state_uniform,
-            mode="reset",
-            params={
-                "pose_range": {"x": (-0.5, 0.5), "y": (-0.5, 0.5), "z": (0.0, 0.2), "yaw": (-3.14, 3.14)},
-                "velocity_range": {
-                    "x": (-0.5, 0.5),
-                    "y": (-0.5, 0.5),
-                    "z": (-0.5, 0.5),
-                    "roll": (-0.5, 0.5),
-                    "pitch": (-0.5, 0.5),
-                    "yaw": (-0.5, 0.5),
-                },
-            },
-        )
-    
     randomize_push_robot = EventTerm(
         func=mdp.push_by_setting_velocity,
         mode="interval",
@@ -492,6 +479,18 @@ class RewardsCfg:
     """Reward terms for the MDP."""
 
     # -- Task Rewards --
+    track_wheel_differential = RewTerm(
+        func=mdp.track_wheel_differential_kinematics_exp,
+        weight=1.0,
+        params={
+            "command_name": "base_velocity",
+            "asset_cfg": SceneEntityCfg("robot", joint_names=WHEEL_JOINT_NAMES),
+            "wheel_radius": 0.04375, 
+            "track_width": 0.3668, 
+            "std": 0.5,
+        }
+    )
+
     track_lin_vel_xy_exp = RewTerm(
         func=mdp.track_lin_vel_xy_exp, 
         weight=1.0, 
@@ -588,10 +587,10 @@ class RewardsCfg:
             "log_manager": "terrain_scan",
             "terrain_reward_scale": 0.5,
             "target_xy": [
-                [0.33,  0.197],   # FL
-                [0.33, -0.197],   # FR
-                [-0.33,  0.197],  # RL
-                [-0.33, -0.197],  # RR
+                [0.33, 0.1834],   # FL
+                [0.33, -0.1834],   # FR
+                [-0.33, 0.1834],  # RL
+                [-0.33, -0.1834],  # RR
             ]
         }
     )

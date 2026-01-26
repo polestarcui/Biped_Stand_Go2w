@@ -110,9 +110,6 @@ def command_curriculum(
     except LookupError:
         return 0.0
 
-    if not cmd_cfg.curriculum_schedule:
-        return 0.0
-
     current_iter = env.common_step_counter // num_steps_per_iter
     schedule = cmd_cfg.curriculum_schedule
     
@@ -150,8 +147,8 @@ def command_curriculum(
             schedule.pop(i)
             break
 
-    first_key = list(cmd_cfg.ranges.keys())[0]
-    return cmd_cfg.ranges[first_key].lin_vel_x[1]
+    last_key = list(cmd_cfg.ranges.keys())[-1]
+    return cmd_cfg.ranges[last_key].lin_vel_x[1]
 
 def gradual_ref_stand_modification(
     env: ManagerBasedRLEnv, 

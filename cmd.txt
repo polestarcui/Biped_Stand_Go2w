@@ -1,8 +1,6 @@
 python scripts/reinforcement_learning/rsl_rl/train.py --task=Topsun-ghw-v0 --headless
-python scripts/reinforcement_learning/rsl_rl/train.py --task=Topsun-wyh-v0 --headless
 python scripts/reinforcement_learning/rsl_rl/play.py --task=Topsun-ghw-v0
-python scripts/reinforcement_learning/rsl_rl/train.py --task=Go2w-ghw-moects-v0 --headless
-tensorboard --logdir /home/xjtu/code/robot_lab/logs/rsl_rl/ghw
+tensorboard --logdir /home/xjtu/code/robot_lab/logs/rsl_rl/topsun_moe_cts
 
 
 # wyh cmds

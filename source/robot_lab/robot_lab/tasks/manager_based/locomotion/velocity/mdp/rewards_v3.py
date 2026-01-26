@@ -437,7 +437,8 @@ def contact_phase_reward(
 
     stand_stance_mask = torch.ones_like(is_contact, dtype=torch.bool)  # [B, 4], 全 True
 
-    use_trot = (vy.abs() > vel_switch_threshold) | (yaw_rate.abs() > vel_switch_threshold)
+    # use_trot = (vy.abs() > vel_switch_threshold) | (yaw_rate.abs() > vel_switch_threshold)
+    use_trot = (vy.abs() > vel_switch_threshold)
     expected_contact = torch.where(
         use_trot.unsqueeze(1),
         trot_stance_mask,
@@ -661,4 +662,59 @@ def feet_stumble(env: ManagerBasedRLEnv, sensor_cfg: SceneEntityCfg) -> torch.Te
     forces_z = torch.abs(contact_sensor.data.net_forces_w[:, sensor_cfg.body_ids, 2])
     forces_xy = torch.linalg.norm(contact_sensor.data.net_forces_w[:, sensor_cfg.body_ids, :2], dim=2)
     reward = torch.any(forces_xy > 4 * forces_z, dim=1).float()
+    return reward
+
+def track_wheel_differential_kinematics_exp(
+    env: ManagerBasedRLEnv,
+    command_name: str,
+    wheel_radius: float,
+    track_width: float,
+    std: float,
+    asset_cfg: SceneEntityCfg = SceneEntityCfg("robot"),
+) -> torch.Tensor:
+    """
+    Reward tracking of wheel velocities based on differential drive kinematics.
+    Target:
+        V_left  = Vx_cmd - Yaw_cmd * (width / 2)
+        V_right = Vx_cmd + Yaw_cmd * (width / 2)
+    """
+    # 1. 获取指令 [B, 3] -> (vx, vy, yaw)
+    # 注意：isaaclab 的指令通常是 [vx, vy, yaw] 或 [vx, vy, vz, roll, pitch, yaw]
+    # 这里假设我们只关心 vx 和 yaw
+    commands = env.command_manager.get_command(command_name)
+    vx_cmd = commands[:, 0]
+    yaw_cmd = commands[:, 2]
+
+    # 2. 计算理想的轮子线速度 (Linear Velocity)
+    # v = omega_wheel * radius
+    # 差速公式：v_L = v - w * (W/2), v_R = v + w * (W/2)
+    half_width = track_width / 2.0
+    target_lin_vel_left = vx_cmd - yaw_cmd * half_width
+    target_lin_vel_right = vx_cmd + yaw_cmd * half_width
+
+    # 3. 获取实际轮子关节角速度
+    asset: Articulation = env.scene[asset_cfg.name]
+    joint_vel = asset.data.joint_vel[:, asset_cfg.joint_ids]
+    
+    # 假设 joint_ids 的顺序是 [FL, FR, RL, RR] (这是常用的 IsaacLab/LeggedGym 顺序)
+    # 左侧轮子: FL (0), RL (2)
+    # 右侧轮子: FR (1), RR (3)
+    # 计算实际的平均线速度: v = joint_vel * radius
+    vel_fl = joint_vel[:, 0] * wheel_radius
+    vel_fr = joint_vel[:, 1] * wheel_radius
+    vel_rl = joint_vel[:, 2] * wheel_radius
+    vel_rr = joint_vel[:, 3] * wheel_radius
+
+    avg_lin_vel_left = (vel_fl + vel_rl) / 2.0
+    avg_lin_vel_right = (vel_fr + vel_rr) / 2.0
+
+    # 4. 计算误差
+    error_left = torch.square(avg_lin_vel_left - target_lin_vel_left)
+    error_right = torch.square(avg_lin_vel_right - target_lin_vel_right)
+    
+    total_error = error_left + error_right
+
+    # 5. 指数核奖励
+    reward = torch.exp(-total_error / std**2)
+    
     return reward

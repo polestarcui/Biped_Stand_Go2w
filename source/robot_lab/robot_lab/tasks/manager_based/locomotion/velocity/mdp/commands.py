@@ -672,7 +672,8 @@ class UniformVelTerrainCmd(CommandTerm):
             full_mask[env_ids] = (self._env.scene.terrain.terrain_types[env_ids] < self.cfg.rough_terrain_level)
 
             selected_envs = full_mask.nonzero(as_tuple=False).squeeze(-1)
-            self.vel_command_b[selected_envs, 0] = torch.abs(self.vel_command_b[selected_envs, 0])
+            # self.vel_command_b[selected_envs, 0] = torch.abs(self.vel_command_b[selected_envs, 0])
+            self.vel_command_b[selected_envs, 0] = self.vel_command_b[selected_envs, 0]
             self.vel_command_b[selected_envs, 1] = 0
             r_terrain = torch.empty(selected_envs.shape[0], device=self.device)
             self.heading_target[selected_envs] = r_terrain.uniform_(0, 0)
