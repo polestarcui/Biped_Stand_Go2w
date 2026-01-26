@@ -760,7 +760,7 @@ class TopsunRoughEnvCfgV2DR(TopsunRoughEnvCfgV1DR):
         self.rewards.contact_phase = None
         self.rewards.stand_stance = RewTerm(
             func=mdp.stand_stance_reward,
-            weight=-1.0, 
+            weight=1.0, 
             params={
                 "sensor_cfg": SceneEntityCfg("contact_forces", body_names=FOOT_LINK_NAME),
                 "contact_force_threshold": 1.0,
@@ -823,3 +823,10 @@ class TopsunRoughEnvCfgV2DR(TopsunRoughEnvCfgV1DR):
             {'iter': 10000, 'lin_vel_x': [-2.0, 2.0], 'lin_vel_y': [-1.0, 1.0], 'ang_vel_yaw': [-2.0, 2.0], 'heading': [-1.57, 1.57]},
             ], # 根据iter倒序排布
         )
+        
+class TopsunRoughEnvCfgV3DR(TopsunRoughEnvCfgV2DR):
+    def __post_init__(self):
+        super().__post_init__()
+        self.rewards.stand_stance.params["vel_switch_threshold"] = 0.5
+        self.rewards.stand_stance.params["terrain_reward_scale"] = 1.0
+        
