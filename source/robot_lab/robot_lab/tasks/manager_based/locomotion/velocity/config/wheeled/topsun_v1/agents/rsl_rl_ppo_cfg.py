@@ -69,6 +69,8 @@ class RslRlMoeCtsAlgorithmCfg(RslRlPpoAlgorithmCfg):
     schedule = "adaptive"
     gamma = 0.99
     lam = 0.95
+    betas = (0.9, 0.999)
+    weight_decay = 0.0
     desired_kl = 0.01
     max_grad_norm = 1.0
     teacher_env_ratio = 0.75  # percentage of envs assigned to teacher
@@ -83,6 +85,33 @@ class TopsunRoughMoECTSRunnerCfg(RslRlOnPolicyRunnerCfg):
     policy = RslRlMoeCtsActorCriticCfg()
     algorithm = RslRlMoeCtsAlgorithmCfg()
 
+# concat elu inspired by concat relu from https://arxiv.org/pdf/2303.07507
+@configclass
+class TopsunRoughMoECTSCatELURunnerCfg(TopsunRoughMoECTSRunnerCfg):
+    def __post_init__(self):
+        super().__post_init__()
+        self.policy.activation = 'cat_elu'
+
+# Proper Adam optimizer variant from Loss of Plasticity paper 
+# https://github.com/shibhansh/loss-of-plasticity
+@configclass
+class TopsunRoughMoECTSCatELUNSRunnerCfg(TopsunRoughMoECTSCatELURunnerCfg):
+    def __post_init__(self):
+        super().__post_init__()
+        self.algorithm.betas = (0.99, 0.99)
+        self.algorithm.weight_decay = 1e-4
+        
+# continual backpropagation from Loss of Plasticity paper 
+# https://github.com/shibhansh/loss-of-plasticity
+@configclass
+class TopsunRoughMoECTSCatELUCBPRunnerCfg(TopsunRoughMoECTSCatELURunnerCfg):
+    def __post_init__(self):
+        super().__post_init__()
+        self.algorithm.betas = (0.99, 0.99)
+        self.algorithm.weight_decay = 1e-4
+        # todo: add CBP specific configs if any
+        
+                
 @configclass
 class TopsunGPPORunnerCfg(TopsunRoughPPORunnerCfg):
     def __post_init__(self):

@@ -10,8 +10,9 @@ import torch.nn as nn
 from tensordict import TensorDict
 from torch.distributions import Normal
 from typing import Any, NoReturn
+from rsl_rl.networks.moe import MLP
 
-from rsl_rl.networks import MLP, EmpiricalNormalization, L2Norm, SimNorm, MoE
+from rsl_rl.networks import EmpiricalNormalization, L2Norm, SimNorm, MoE
 
 class StudentMoEEncoder(nn.Module):
     def __init__(

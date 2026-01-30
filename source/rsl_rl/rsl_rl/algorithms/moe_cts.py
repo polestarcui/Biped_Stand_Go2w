@@ -33,6 +33,8 @@ class MoECTS:
         clip_param: float = 0.2,
         gamma: float = 0.99,
         lam: float = 0.95,
+        betas: tuple = (0.9, 0.999),
+        weight_decay: float = 0.0,
         value_loss_coef: float = 1.0,
         entropy_coef: float = 0.01,
         load_balance_coef: float = 0.01,
@@ -95,8 +97,8 @@ class MoECTS:
             {"params": self.policy.actor.parameters()},
             {"params": getattr(self.policy, 'std', getattr(self.policy, 'log_std', []))}
         ]
-        self.optimizer = optim.Adam(params1, lr=learning_rate)
-        self.optimizer_stu_enc = optim.Adam(self.policy.student_moe_encoder.parameters(), lr=student_encoder_learning_rate)
+        self.optimizer = optim.Adam(params1, lr=learning_rate, betas=betas, weight_decay=weight_decay)
+        self.optimizer_stu_enc = optim.Adam(self.policy.student_moe_encoder.parameters(), lr=student_encoder_learning_rate, betas=betas, weight_decay=weight_decay)
 
         # Add storage
         self.storage = storage

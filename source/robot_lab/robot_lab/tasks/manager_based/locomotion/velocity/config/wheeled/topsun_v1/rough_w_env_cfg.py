@@ -891,3 +891,72 @@ class TopsunRoughEnvCfgV4DRStandCurr(TopsunRoughEnvCfgV4DR):
         self.curriculum.stand_stance_curr = CurrTerm(mdp.gradual_reward_weight_modification, params={
             "term_name": "stand_stance", "initial_weight": 0.5, "final_weight": 0.2, "start_it": 0, "end_it": 5000
             })
+
+class TopsunRoughEnvCfgV4DRDebug(TopsunRoughEnvCfgV4DR):
+    def __post_init__(self):
+        super().__post_init__()
+        self.commands.base_velocity.ranges = mdp.UniformVelocityCommandCfg.Ranges(
+                lin_vel_x=(0.0, 0.0), lin_vel_y=(0.0, 0.0), ang_vel_z=(2.0, 2.0), heading=(-math.pi, math.pi)
+            )
+        # self.commands.base_velocity.heading_command = False
+        # self.commands.base_velocity.curriculum_schedule = [
+        #     {'iter': 10000, 'lin_vel_x': [0.0, 0.0], 'lin_vel_y': [0.0, 0.0], 'ang_vel_yaw': [1.5, 1.5]},
+        #     ] # 根据iter倒序排布
+        # self.commands.base_velocity.rel_standing_envs = 1.0
+        # self.commands.base_velocity.max_angular_envs = 1.0
+
+class TopsunRoughEnvCfgV4DRHL5(TopsunRoughEnvCfgV4DR):
+    def __post_init__(self):
+        super().__post_init__()
+        self.observations.policy.history_length = 5
+
+class TopsunRoughEnvCfgV4DRHL5StandCurr(TopsunRoughEnvCfgV4DR):
+    def __post_init__(self):
+        super().__post_init__()
+        self.observations.policy.history_length = 5
+        self.curriculum.stand_stance_curr = CurrTerm(mdp.gradual_reward_weight_modification, params={
+            "term_name": "stand_stance", "initial_weight": 0.5, "final_weight": 0.01, "start_it": 0, "end_it": 5000
+            })
+
+class TopsunRoughEnvCfgV5DR(TopsunRoughEnvCfgV4DR):
+    def __post_init__(self):
+        super().__post_init__()
+        self.observations.policy.history_length = 5
+        
+        # undo all the added domain randomization
+        self.events.randomize_actuator_gains = None
+        self.events.randomize_push_robot = None
+        self.events.randomize_rigid_body_material = None
+        self.events.randomize_apply_external_force_torque = None
+        self.events.reset_base = EventTerm(
+            func=mdp.reset_root_state_uniform,
+            mode="reset",
+            params={
+                # Override params from subclass (Effectively fixed reset)
+                "pose_range": {"x": (-0.0, 0.0), "y": (-0.0, 0.0), "yaw": (-0, 0)},
+                "velocity_range": {
+                    "x": (0.0, 0.0), "y": (0.0, 0.0), "z": (0.0, 0.0),
+                    "roll": (0.0, 0.0), "pitch": (0.0, 0.0), "yaw": (0.0, 0.0),
+                },
+            },
+        )
+        
+class TopsunRoughEnvCfgV5DR2(TopsunRoughEnvCfgV4DR):
+    def __post_init__(self):
+        super().__post_init__()
+        self.observations.policy.history_length = 5
+        
+        # undo all the added domain randomization
+        self.events.randomize_apply_external_force_torque = None
+        self.events.reset_base = EventTerm(
+            func=mdp.reset_root_state_uniform,
+            mode="reset",
+            params={
+                # Override params from subclass (Effectively fixed reset)
+                "pose_range": {"x": (-0.0, 0.0), "y": (-0.0, 0.0), "yaw": (-0, 0)},
+                "velocity_range": {
+                    "x": (0.0, 0.0), "y": (0.0, 0.0), "z": (0.0, 0.0),
+                    "roll": (0.0, 0.0), "pitch": (0.0, 0.0), "yaw": (0.0, 0.0),
+                },
+            },
+        )
