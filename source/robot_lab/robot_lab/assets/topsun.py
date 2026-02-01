@@ -122,10 +122,10 @@ TOPSUN_250_CFG = ArticulationCfg(
         joint_pos={
             ".*L_hip_joint": 0.0,  # 0.55246
             ".*R_hip_joint": 0.0,
-            "F.*_thigh_joint": 0.863,
-            "R.*_thigh_joint": -0.863,
-            "F.*_calf_joint": -1.527,
-            "R.*_calf_joint": 1.527,
+            "F.*_thigh_joint": 0.81,
+            "R.*_thigh_joint": -0.81,
+            "F.*_calf_joint": -1.535,
+            "R.*_calf_joint": 1.535,
             ".*_foot_joint": 0.0,
         },
         joint_vel={".*": 0.0},
@@ -135,7 +135,7 @@ TOPSUN_250_CFG = ArticulationCfg(
         "hip": DelayedPDActuatorCfg(
             joint_names_expr=[".*_hip_joint"],
             effort_limit=60.0,
-            velocity_limit=14.13,
+            velocity_limit=13.2,
             stiffness=35.0,
             damping=0.8,
             friction=0.0,
@@ -145,7 +145,7 @@ TOPSUN_250_CFG = ArticulationCfg(
         "thigh": DelayedPDActuatorCfg(
             joint_names_expr=[".*_thigh_joint"],
             effort_limit=75.0,
-            velocity_limit=18.22,
+            velocity_limit=15.7,
             stiffness=35.0,
             damping=0.8,
             friction=0.0,
@@ -155,7 +155,7 @@ TOPSUN_250_CFG = ArticulationCfg(
         "calf": DelayedPDActuatorCfg(
             joint_names_expr=[".*_calf_joint"],
             effort_limit=75.0,
-            velocity_limit=18.22,
+            velocity_limit=15.7,
             stiffness=35.0,
             damping=0.8,
             friction=0.0,
@@ -165,7 +165,7 @@ TOPSUN_250_CFG = ArticulationCfg(
         "wheels": DelayedPDActuatorCfg(
             joint_names_expr=[".*_foot_joint"],
             effort_limit=35.0,
-            velocity_limit=18.0,
+            velocity_limit=27.21,
             stiffness=0.0,
             damping=0.6,
             friction=0.0,

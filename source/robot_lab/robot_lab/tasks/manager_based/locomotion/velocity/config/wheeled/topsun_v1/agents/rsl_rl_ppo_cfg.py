@@ -98,8 +98,18 @@ class TopsunRoughMoECTSCatELURunnerCfg(TopsunRoughMoECTSRunnerCfg):
 class TopsunRoughMoECTSCatELUNSRunnerCfg(TopsunRoughMoECTSCatELURunnerCfg):
     def __post_init__(self):
         super().__post_init__()
+        self.algorithm.betas = (0.99, 0.99)   
+
+
+# L2 variant from Loss of Plasticity paper 
+# https://github.com/shibhansh/loss-of-plasticity
+@configclass
+class TopsunRoughMoECTSCatELUL2RunnerCfg(TopsunRoughMoECTSCatELURunnerCfg):
+    def __post_init__(self):
+        super().__post_init__()
         self.algorithm.betas = (0.99, 0.99)
-        self.algorithm.weight_decay = 1e-4
+        self.algorithm.weight_decay = 1e-3
+        
         
 # continual backpropagation from Loss of Plasticity paper 
 # https://github.com/shibhansh/loss-of-plasticity
