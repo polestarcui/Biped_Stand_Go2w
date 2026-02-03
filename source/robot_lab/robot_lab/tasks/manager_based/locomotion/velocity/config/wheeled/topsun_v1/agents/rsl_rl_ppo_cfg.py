@@ -128,3 +128,7 @@ class TopsunGPPORunnerCfg(TopsunRoughPPORunnerCfg):
         super().__post_init__()
 
         self.experiment_name = "ghw"
+
+@configclass
+class TopsunFlatMoECTSRunnerCfg(TopsunRoughMoECTSRunnerCfg):
+    experiment_name = "topsun_moe_cts_flat"

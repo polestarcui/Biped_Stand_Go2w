@@ -186,6 +186,8 @@ class CommandsCfg:
         rough_terrain_level=9,
         ranges = mdp.UniformVelocityCommandCfg.Ranges(
             lin_vel_x=(-0.5, 0.5), lin_vel_y=(-0.5, 0.5), ang_vel_z=(-1.0, 1.0), heading=(-math.pi, math.pi)
+            # lin_vel_x=(-0.0, 0.0), lin_vel_y=(-0.0, 0.0), ang_vel_z=(-1.0, 1.0), heading=(-math.pi, math.pi)
+
         ),
         terrain_max_ranges={
             "pyramid_stairs": mdp.UniformVelocityCommandCfg.Ranges(
@@ -479,18 +481,6 @@ class RewardsCfg:
     """Reward terms for the MDP."""
 
     # -- Task Rewards --
-    track_wheel_differential = RewTerm(
-        func=mdp.track_wheel_differential_kinematics_exp,
-        weight=1.0,
-        params={
-            "command_name": "base_velocity",
-            "asset_cfg": SceneEntityCfg("robot", joint_names=WHEEL_JOINT_NAMES),
-            "wheel_radius": 0.04375, 
-            "track_width": 0.3668, 
-            "std": 0.5,
-        }
-    )
-
     track_lin_vel_xy_exp = RewTerm(
         func=mdp.track_lin_vel_xy_exp, 
         weight=1.0, 
@@ -594,6 +584,19 @@ class RewardsCfg:
             ]
         }
     )
+    wheel_differential_penalty = RewTerm(
+        func=mdp.wheel_differential_kinematics_penalty,
+        weight=-0.5,
+        params={
+            "command_name": "base_velocity",
+            "asset_cfg": SceneEntityCfg("robot", joint_names=WHEEL_JOINT_NAMES),
+            "log_manager": "terrain_scan",
+            "wheel_radius": 0.0875, 
+            "track_width": 0.40, 
+            "height_threshold": 0.03,
+            "vy_threshold": 0.3668,
+        }
+    )
 
 @configclass
 class TerminationsCfg:
@@ -611,8 +614,11 @@ class TerminationsCfg:
 class CurriculumCfg:
     """Curriculum terms for the MDP."""
     terrain_levels = CurrTerm(func=mdp.terrain_levels_vel_gym)
-    base_linear_velocity = CurrTerm(mdp.gradual_reward_weight_modification, params={
+    lin_vel_z_l2 = CurrTerm(mdp.gradual_reward_weight_modification, params={
         "term_name": "lin_vel_z_l2", "initial_weight": -2.0, "final_weight": -0.0, "start_it": 0, "end_it": 2000
+        })
+    wheel_differential_penalty = CurrTerm(mdp.gradual_reward_weight_modification, params={
+        "term_name": "wheel_differential_penalty", "initial_weight": -0.0, "final_weight": -0.5, "start_it": 0, "end_it": 1000
         })
     ref_stand_envs = CurrTerm(mdp.gradual_ref_stand_modification, params={
         "term_name": "base_velocity", "initial": 0.0, "final": 0.1, "start_it": 0, "end_it": 1500

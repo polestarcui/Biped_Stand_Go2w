@@ -1,0 +1,723 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- This URDF was automatically created by SolidWorks to URDF Exporter! Originally created by Stephen Brawner (brawner@gmail.com) 
+     Commit Version: 1.6.0-4-g7f85cfe  Build Version: 1.6.7995.38578
+     For more information, please see http://wiki.ros.org/sw_urdf_exporter -->
+<robot
+  name="TP_URDF_update">
+  <link
+    name="Base">
+    <inertial>
+      <origin
+        xyz="6.72096920766474E-06 -6.64300798806466E-06 0.00914002241627219"
+        rpy="0 0 0" />
+      <mass
+        value="11.9939279653284" />
+      <inertia
+        ixx="0.0653614491784631"
+        ixy="-1.468071000349E-05"
+        ixz="2.33696474160199E-06"
+        iyy="0.212422709147772"
+        iyz="-1.1245157482852E-06"
+        izz="0.243117324061072" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://TP_URDF_update/meshes/Base.STL" />
+      </geometry>
+      <material
+        name="">
+        <color
+          rgba="0.792156862745098 0.819607843137255 0.933333333333333 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://TP_URDF_update/meshes/Base.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <link
+    name="FL_hip">
+    <inertial>
+      <origin
+        xyz="2.77555756156289E-17 0.00806387227625999 -0.0276861277237389"
+        rpy="0 0 0" />
+      <mass
+        value="0.0651743338823133" />
+      <inertia
+        ixx="4.68995446003739E-05"
+        ixy="-2.34071859112437E-20"
+        ixz="7.22269217314397E-21"
+        iyy="5.46797634628966E-05"
+        iyz="-1.02554342768816E-05"
+        izz="2.70832313845187E-05" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://TP_URDF_update/meshes/FL_hip.STL" />
+      </geometry>
+      <material
+        name="">
+        <color
+          rgba="0.792156862745098 0.819607843137255 0.933333333333333 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://TP_URDF_update/meshes/FL_hip.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <joint
+    name="FL_hip"
+    type="revolute">
+    <origin
+      xyz="0.2335 0.06 -0.0033588"
+      rpy="0 0 0" />
+    <parent
+      link="Base" />
+    <child
+      link="FL_hip" />
+    <axis
+      xyz="0 0 1" />
+    <limit
+      lower="-1.57"
+      upper="1.57"
+      effort="60"
+      velocity="14.137" />
+  </joint>
+  <link
+    name="FL_leg">
+    <inertial>
+      <origin
+        xyz="0.0038914631589877 0.0492122999590051 -0.113220178921453"
+        rpy="0 0 0" />
+      <mass
+        value="0.556123179987354" />
+      <inertia
+        ixx="0.00765712453183421"
+        ixy="2.43217467466604E-05"
+        ixz="-8.63414236144318E-05"
+        iyy="0.00767844861063229"
+        iyz="-0.000666785499377087"
+        izz="0.000411218750820691" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://TP_URDF_update/meshes/FL_leg.STL" />
+      </geometry>
+      <material
+        name="">
+        <color
+          rgba="0.792156862745098 0.819607843137255 0.933333333333333 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://TP_URDF_update/meshes/FL_leg.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <joint
+    name="FL_leg"
+    type="revolute">
+    <origin
+      xyz="0 0.02 -0.0515"
+      rpy="0 0 0" />
+    <parent
+      link="FL_hip" />
+    <child
+      link="FL_leg" />
+    <axis
+      xyz="0 -1 0" />
+    <limit
+      lower="-3.1415"
+      upper="3.1415"
+      effort="75"
+      velocity="18.221" />
+  </joint>
+  <link
+    name="FL_wheel">
+    <inertial>
+      <origin
+        xyz="-5.55111512312578E-17 0.0264312589991494 0"
+        rpy="0 0 0" />
+      <mass
+        value="1.17393907095877" />
+      <inertia
+        ixx="0.00235808257430754"
+        ixy="2.32541950784425E-18"
+        ixz="8.96367653348214E-20"
+        iyy="0.00422148563568984"
+        iyz="-1.63924888420605E-18"
+        izz="0.00235808257430754" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://TP_URDF_update/meshes/FL_wheel.STL" />
+      </geometry>
+      <material
+        name="">
+        <color
+          rgba="0.792156862745098 0.819607843137255 0.933333333333333 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://TP_URDF_update/meshes/FL_wheel.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <joint
+    name="FL_wheel"
+    type="continuous">
+    <origin
+      xyz="0.0018936 0.0807 -0.25999"
+      rpy="0 0 0" />
+    <parent
+      link="FL_leg" />
+    <child
+      link="FL_wheel" />
+    <axis
+      xyz="0 -1 0" />
+  </joint>
+  <link
+    name="FR_hip">
+    <inertial>
+      <origin
+        xyz="-5.55111512312578E-17 -0.00806387227625997 -0.027686127723739"
+        rpy="0 0 0" />
+      <mass
+        value="0.0651743338823136" />
+      <inertia
+        ixx="4.68995446003741E-05"
+        ixy="6.58515091190405E-20"
+        ixz="7.47214236310555E-20"
+        iyy="5.46797634628969E-05"
+        iyz="1.02554342768816E-05"
+        izz="2.70832313845189E-05" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://TP_URDF_update/meshes/FR_hip.STL" />
+      </geometry>
+      <material
+        name="">
+        <color
+          rgba="0.792156862745098 0.819607843137255 0.933333333333333 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://TP_URDF_update/meshes/FR_hip.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <joint
+    name="FR_hip"
+    type="revolute">
+    <origin
+      xyz="0.2335 -0.06 -0.0033588"
+      rpy="0 0 0" />
+    <parent
+      link="Base" />
+    <child
+      link="FR_hip" />
+    <axis
+      xyz="0 0 1" />
+    <limit
+      lower="-1.57"
+      upper="1.57"
+      effort="60"
+      velocity="14.137" />
+  </joint>
+  <link
+    name="FR_leg">
+    <inertial>
+      <origin
+        xyz="0.00389272579021049 -0.049211946736456 -0.113221230257058"
+        rpy="0 0 0" />
+      <mass
+        value="0.556106425359434" />
+      <inertia
+        ixx="0.00765719237219368"
+        ixy="-2.43189527911473E-05"
+        ixz="-8.63601169035703E-05"
+        iyy="0.007678517227635"
+        iyz="0.000666777320838776"
+        izz="0.00041122294493361" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://TP_URDF_update/meshes/FR_leg.STL" />
+      </geometry>
+      <material
+        name="">
+        <color
+          rgba="0.792156862745098 0.819607843137255 0.933333333333333 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://TP_URDF_update/meshes/FR_leg.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <joint
+    name="FR_leg"
+    type="revolute">
+    <origin
+      xyz="0 -0.02 -0.0515"
+      rpy="0 0 0" />
+    <parent
+      link="FR_hip" />
+    <child
+      link="FR_leg" />
+    <axis
+      xyz="0 -1 0" />
+    <limit
+      lower="-3.1415"
+      upper="3.1415"
+      effort="75"
+      velocity="18.221" />
+  </joint>
+  <link
+    name="FR_wheel">
+    <inertial>
+      <origin
+        xyz="0 -0.0264312589991494 0"
+        rpy="0 0 0" />
+      <mass
+        value="1.17393907095877" />
+      <inertia
+        ixx="0.00235808257430754"
+        ixy="5.52744605948682E-19"
+        ixz="1.90416822602659E-19"
+        iyy="0.00422148563568985"
+        iyz="6.41030075284933E-19"
+        izz="0.00235808257430754" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://TP_URDF_update/meshes/FR_wheel.STL" />
+      </geometry>
+      <material
+        name="">
+        <color
+          rgba="0.792156862745098 0.819607843137255 0.933333333333333 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://TP_URDF_update/meshes/FR_wheel.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <joint
+    name="FR_wheel"
+    type="continuous">
+    <origin
+      xyz="0.0018936 -0.0807 -0.25999"
+      rpy="0 0 0" />
+    <parent
+      link="FR_leg" />
+    <child
+      link="FR_wheel" />
+    <axis
+      xyz="0 -1 0" />
+  </joint>
+  <link
+    name="RL_hip">
+    <inertial>
+      <origin
+        xyz="2.77555756156289E-17 0.00806387227626125 -0.0276861277237393"
+        rpy="0 0 0" />
+      <mass
+        value="0.0651743338823055" />
+      <inertia
+        ixx="4.68995446003656E-05"
+        ixy="1.06601013700281E-20"
+        ixz="-1.2935264788338E-20"
+        iyy="5.46797634628885E-05"
+        iyz="-1.02554342768793E-05"
+        izz="2.70832313845145E-05" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://TP_URDF_update/meshes/RL_hip.STL" />
+      </geometry>
+      <material
+        name="">
+        <color
+          rgba="0.792156862745098 0.819607843137255 0.933333333333333 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://TP_URDF_update/meshes/RL_hip.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <joint
+    name="RL_hip"
+    type="revolute">
+    <origin
+      xyz="-0.2335 0.06 -0.0033588"
+      rpy="0 0 0" />
+    <parent
+      link="Base" />
+    <child
+      link="RL_hip" />
+    <axis
+      xyz="0 0 1" />
+    <limit
+      lower="-1.57"
+      upper="1.57"
+      effort="60"
+      velocity="14.137" />
+  </joint>
+  <link
+    name="RL_leg">
+    <inertial>
+      <origin
+        xyz="-0.00389181526883808 0.0492119467365361 -0.113220836637012"
+        rpy="0 0 0" />
+      <mass
+        value="0.556106425350155" />
+      <inertia
+        ixx="0.00765709240321179"
+        ixy="-2.4323091820583E-05"
+        ixz="8.63407980596345E-05"
+        iyy="0.00767841489694548"
+        iyz="-0.00066679434299625"
+        izz="0.000411212587340957" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://TP_URDF_update/meshes/RL_leg.STL" />
+      </geometry>
+      <material
+        name="">
+        <color
+          rgba="0.792156862745098 0.819607843137255 0.933333333333333 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://TP_URDF_update/meshes/RL_leg.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <joint
+    name="RL_leg"
+    type="revolute">
+    <origin
+      xyz="0 0.02 -0.0515"
+      rpy="0 0 0" />
+    <parent
+      link="RL_hip" />
+    <child
+      link="RL_leg" />
+    <axis
+      xyz="0 -1 0" />
+    <limit
+      lower="-3.1415"
+      upper="3.1415"
+      effort="75"
+      velocity="18.221" />
+  </joint>
+  <link
+    name="RL_wheel">
+    <inertial>
+      <origin
+        xyz="0 0.0264312589991494 0"
+        rpy="0 0 0" />
+      <mass
+        value="1.17393907095877" />
+      <inertia
+        ixx="0.00235808257430754"
+        ixy="-4.65343113815701E-19"
+        ixz="2.27499847829929E-19"
+        iyy="0.00422148563568984"
+        iyz="5.93918512182132E-19"
+        izz="0.00235808257430754" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://TP_URDF_update/meshes/RL_wheel.STL" />
+      </geometry>
+      <material
+        name="">
+        <color
+          rgba="0.792156862745098 0.819607843137255 0.933333333333333 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://TP_URDF_update/meshes/RL_wheel.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <joint
+    name="RL_wheel"
+    type="continuous">
+    <origin
+      xyz="-0.0018936 0.0807 -0.25999"
+      rpy="0 0 0" />
+    <parent
+      link="RL_leg" />
+    <child
+      link="RL_wheel" />
+    <axis
+      xyz="0 -1 0" />
+  </joint>
+  <link
+    name="RR_hip">
+    <inertial>
+      <origin
+        xyz="2.77555756156289E-17 -0.00806387227626122 -0.0276861277237392"
+        rpy="0 0 0" />
+      <mass
+        value="0.0651743338823056" />
+      <inertia
+        ixx="4.68995446003657E-05"
+        ixy="-1.67599017638319E-21"
+        ixz="1.2623998701034E-21"
+        iyy="5.46797634628885E-05"
+        iyz="1.02554342768794E-05"
+        izz="2.70832313845145E-05" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://TP_URDF_update/meshes/RR_hip.STL" />
+      </geometry>
+      <material
+        name="">
+        <color
+          rgba="0.792156862745098 0.819607843137255 0.933333333333333 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://TP_URDF_update/meshes/RR_hip.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <joint
+    name="RR_hip"
+    type="revolute">
+    <origin
+      xyz="-0.2335 -0.06 -0.0033588"
+      rpy="0 0 0" />
+    <parent
+      link="Base" />
+    <child
+      link="RR_hip" />
+    <axis
+      xyz="0 0 1" />
+    <limit
+      lower="-1.57"
+      upper="1.57"
+      effort="60"
+      velocity="14.137" />
+  </joint>
+  <link
+    name="RR_leg">
+    <inertial>
+      <origin
+        xyz="-0.00389164177274698 -0.0492122404551239 -0.113220062276951"
+        rpy="0 0 0" />
+      <mass
+        value="0.556134300304067" />
+      <inertia
+        ixx="0.00765718737858024"
+        ixy="2.43210119250542E-05"
+        ixz="8.63383618966084E-05"
+        iyy="0.00767849941980543"
+        iyz="0.000666785409405022"
+        izz="0.000411206994349626" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://TP_URDF_update/meshes/RR_leg.STL" />
+      </geometry>
+      <material
+        name="">
+        <color
+          rgba="0.792156862745098 0.819607843137255 0.933333333333333 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://TP_URDF_update/meshes/RR_leg.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <joint
+    name="RR_leg"
+    type="revolute">
+    <origin
+      xyz="0 -0.02 -0.0515"
+      rpy="0 0 0" />
+    <parent
+      link="RR_hip" />
+    <child
+      link="RR_leg" />
+    <axis
+      xyz="0 -1 0" />
+    <limit
+      lower="-3.1415"
+      upper="3.1415"
+      effort="75"
+      velocity="18.221" />
+  </joint>
+  <link
+    name="RR_wheel">
+    <inertial>
+      <origin
+        xyz="5.55111512312578E-17 -0.0264312589991492 0"
+        rpy="0 0 0" />
+      <mass
+        value="1.17393907095877" />
+      <inertia
+        ixx="0.00235808257430754"
+        ixy="3.9538905843446E-18"
+        ixz="1.10406013201496E-19"
+        iyy="0.00422148563568985"
+        iyz="-5.05629112021803E-19"
+        izz="0.00235808257430754" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://TP_URDF_update/meshes/RR_wheel.STL" />
+      </geometry>
+      <material
+        name="">
+        <color
+          rgba="0.792156862745098 0.819607843137255 0.933333333333333 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://TP_URDF_update/meshes/RR_wheel.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <joint
+    name="RR_wheel"
+    type="continuous">
+    <origin
+      xyz="-0.0018936 -0.0807 -0.25999"
+      rpy="0 0 0" />
+    <parent
+      link="RR_leg" />
+    <child
+      link="RR_wheel" />
+    <axis
+      xyz="0 -1 0" />
+  </joint>
+</robot>

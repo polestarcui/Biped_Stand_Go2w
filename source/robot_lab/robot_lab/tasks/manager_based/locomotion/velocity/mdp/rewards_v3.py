@@ -664,57 +664,71 @@ def feet_stumble(env: ManagerBasedRLEnv, sensor_cfg: SceneEntityCfg) -> torch.Te
     reward = torch.any(forces_xy > 4 * forces_z, dim=1).float()
     return reward
 
-def track_wheel_differential_kinematics_exp(
+def wheel_differential_kinematics_penalty(
     env: ManagerBasedRLEnv,
     command_name: str,
+    asset_cfg: SceneEntityCfg,
+    log_manager: str,
     wheel_radius: float,
     track_width: float,
-    std: float,
-    asset_cfg: SceneEntityCfg = SceneEntityCfg("robot"),
+    height_threshold: float = 0.03,
+    vy_threshold: float = 0.1,
 ) -> torch.Tensor:
     """
-    Reward tracking of wheel velocities based on differential drive kinematics.
-    Target:
-        V_left  = Vx_cmd - Yaw_cmd * (width / 2)
-        V_right = Vx_cmd + Yaw_cmd * (width / 2)
+    Penalize deviation from differential drive kinematics on flat terrain when not moving laterally.
+    
+    Penalty = (V_left_real - V_left_target)^2 + (V_right_real - V_right_target)^2
+    
+    Applied only when:
+    1. Terrain roughness < height_threshold
+    2. Command lateral velocity abs(vy) < vy_threshold
     """
-    # 1. 获取指令 [B, 3] -> (vx, vy, yaw)
-    # 注意：isaaclab 的指令通常是 [vx, vy, yaw] 或 [vx, vy, vz, roll, pitch, yaw]
-    # 这里假设我们只关心 vx 和 yaw
+    # 1. 获取指令
     commands = env.command_manager.get_command(command_name)
     vx_cmd = commands[:, 0]
+    vy_cmd = commands[:, 1]
     yaw_cmd = commands[:, 2]
 
-    # 2. 计算理想的轮子线速度 (Linear Velocity)
-    # v = omega_wheel * radius
-    # 差速公式：v_L = v - w * (W/2), v_R = v + w * (W/2)
+    # 2. 计算理想线速度 (Linear Velocity Targets)
     half_width = track_width / 2.0
     target_lin_vel_left = vx_cmd - yaw_cmd * half_width
     target_lin_vel_right = vx_cmd + yaw_cmd * half_width
 
-    # 3. 获取实际轮子关节角速度
+    # 3. 获取实际轮子线速度 (Actual Linear Velocities)
     asset: Articulation = env.scene[asset_cfg.name]
+    # 注意：这里假设 asset_cfg 仅选择了4个轮子关节，且顺序为 [FL, FR, RL, RR]
+    # 如果顺序不同，需要手动调整索引
     joint_vel = asset.data.joint_vel[:, asset_cfg.joint_ids]
     
-    # 假设 joint_ids 的顺序是 [FL, FR, RL, RR] (这是常用的 IsaacLab/LeggedGym 顺序)
-    # 左侧轮子: FL (0), RL (2)
-    # 右侧轮子: FR (1), RR (3)
-    # 计算实际的平均线速度: v = joint_vel * radius
+    # 转换为线速度: v = omega * R
     vel_fl = joint_vel[:, 0] * wheel_radius
     vel_fr = joint_vel[:, 1] * wheel_radius
     vel_rl = joint_vel[:, 2] * wheel_radius
     vel_rr = joint_vel[:, 3] * wheel_radius
 
+    # 计算左右侧平均速度
     avg_lin_vel_left = (vel_fl + vel_rl) / 2.0
     avg_lin_vel_right = (vel_fr + vel_rr) / 2.0
 
-    # 4. 计算误差
+    # 4. 计算 L2 误差 (不带负号，负号在 config 的 weight 中设置)
     error_left = torch.square(avg_lin_vel_left - target_lin_vel_left)
     error_right = torch.square(avg_lin_vel_right - target_lin_vel_right)
-    
-    total_error = error_left + error_right
+    raw_penalty = error_left + error_right
 
-    # 5. 指数核奖励
-    reward = torch.exp(-total_error / std**2)
+    # 5. 计算 Mask (条件判断)
     
-    return reward
+    # 条件1: 地形平坦 (Terrain is flat)
+    terrain_roughness = env.log_manager.get_episode_sums(log_manager)
+    is_flat_terrain = terrain_roughness < height_threshold
+
+    # 条件2: 无明显横向移动指令 (Low lateral velocity command)
+    is_low_lateral = torch.abs(vy_cmd) < vy_threshold
+
+    # 综合 Mask
+    apply_penalty_mask = is_flat_terrain & is_low_lateral
+
+    # 6. 应用 Mask
+    # 不满足条件时，惩罚为 0
+    penalty = torch.where(apply_penalty_mask, raw_penalty, 0.0)
+    
+    return penalty
