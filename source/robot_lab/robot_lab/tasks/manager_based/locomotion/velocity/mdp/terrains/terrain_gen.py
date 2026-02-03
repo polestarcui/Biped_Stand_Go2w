@@ -145,7 +145,7 @@ ROUGH_HARD_CFG = terrain_gen.TerrainGeneratorCfg(
     sub_terrains={
         "pyramid_stairs": terrain_gen.MeshPyramidStairsTerrainCfg(
             proportion=0.15,
-            step_height_range=(0.05, 0.26),
+            step_height_range=(0.05, 0.27),
             step_width=0.3,
             platform_width=3.0,
             border_width=1.0,
@@ -153,19 +153,19 @@ ROUGH_HARD_CFG = terrain_gen.TerrainGeneratorCfg(
         ),
         "pyramid_stairs_inv": terrain_gen.MeshInvertedPyramidStairsTerrainCfg(
             proportion=0.20,
-            step_height_range=(0.05, 0.26),
+            step_height_range=(0.05, 0.27),
             step_width=0.3,
             platform_width=3.0,
             border_width=1.0,
             holes=False,
         ),
         "boxes": terrain_gen.MeshRandomGridTerrainCfg(
-            proportion=0.2, grid_width=0.45, grid_height_range=(0.05, 0.27), platform_width=2.0
+            proportion=0.15, grid_width=0.45, grid_height_range=(0.05, 0.24), platform_width=2.0
         ),
         "random_rough": terrain_gen.HfRandomUniformTerrainCfg(
-            proportion=0.1, noise_range=(0.02, 0.13), noise_step=0.02, border_width=0.25
+            proportion=0.1, noise_range=(0.02, 0.12), noise_step=0.02, border_width=0.25
         ),        
-        "flat": terrain_gen.MeshPlaneTerrainCfg(proportion=0.15),
+        "flat": terrain_gen.MeshPlaneTerrainCfg(proportion=0.20),
         "hf_pyramid_slope": terrain_gen.HfPyramidSlopedTerrainCfg(
             proportion=0.1, slope_range=(0.0, 0.5), platform_width=2.0, border_width=0.25
         ),

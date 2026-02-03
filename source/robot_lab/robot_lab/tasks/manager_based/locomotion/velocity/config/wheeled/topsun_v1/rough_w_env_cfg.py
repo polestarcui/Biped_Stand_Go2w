@@ -1151,7 +1151,6 @@ class TopsunRoughEnvCfgV7DRAligned(TopsunRoughEnvCfgV6DRAligned):
             ], # 根据iter倒序排布
         )
 
-
 class TopsunRoughEnvCfgV7DRAligned2(TopsunRoughEnvCfgV7DRAligned):
     def __post_init__(self):
         super().__post_init__()
@@ -1168,4 +1167,91 @@ class TopsunRoughEnvCfgV7DRAligned2(TopsunRoughEnvCfgV7DRAligned):
                 "num_buckets": 512,
                 "make_consistent": True
             },
+        )
+
+# 尝试V6DR的指令课程，因为DRv6_CatELU_22000挺厉害的
+# 虽然课程学到了range=[-3,3]，但指令范围限制在[-1,1]的效果很好
+class TopsunRoughEnvCfgV7DRAligned4(TopsunRoughEnvCfgV7DRAligned):
+    def __post_init__(self):
+        super().__post_init__()
+        self.commands.base_velocity.heading_command = False
+        self.commands.base_velocity.rough_terrain_level = 0
+        self.events.randomize_rigid_body_material = EventTerm(
+            func=mdp.randomize_rigid_body_material,
+            mode="startup",
+            params={
+                "asset_cfg": SceneEntityCfg("robot", body_names=".*"),
+                "static_friction_range": (0.2, 1.3),
+                "dynamic_friction_range": (0.2, 1.3),
+                "restitution_range": (0.0, 0.5),
+                "num_buckets": 512,
+                "make_consistent": True
+            },
+        )
+        self.commands.base_velocity = mdp.UniformVelTerrainCmdCfg(
+            asset_name="robot",
+            resampling_time_range=(5.0, 5.0),
+            rel_standing_envs=0.1,
+            rel_heading_envs=1.0,
+            heading_command=False, # note here, no heading command!
+            heading_control_stiffness=0.5,
+            debug_vis=True,
+            cycle_time=0.5,
+            rough_terrain_level=0,
+            use_phase_cmd=False,
+            ranges = mdp.UniformVelocityCommandCfg.Ranges(
+                lin_vel_x=(-1.0, 1.0), lin_vel_y=(-1.0, 1.0), ang_vel_z=(-1.5, 1.5), heading=(-math.pi, math.pi)
+            ),
+            terrain_max_ranges={
+                "pyramid_stairs": mdp.UniformVelocityCommandCfg.Ranges( 
+                lin_vel_x=(-1.5, 1.5), lin_vel_y=(-1.0, 1.0), ang_vel_z=(-1.0, 1.0), heading=(-math.pi, math.pi)
+            ),
+                "pyramid_stairs_inv": mdp.UniformVelocityCommandCfg.Ranges(
+                lin_vel_x=(-1.5, 1.5), lin_vel_y=(-1.0, 1.0), ang_vel_z=(-1.0, 1.0), heading=(-math.pi, math.pi)
+            ),
+                "box": mdp.UniformVelocityCommandCfg.Ranges(
+                lin_vel_x=(-1.5, 1.5), lin_vel_y=(-1.0, 1.0), ang_vel_z=(-1.5, 1.5), heading=(-math.pi, math.pi)
+            ),
+                "random_rough": mdp.UniformVelocityCommandCfg.Ranges(
+                lin_vel_x=(-2.0, 2.0), lin_vel_y=(-1.0, 1.0), ang_vel_z=(-1.5, 1.5), heading=(-math.pi, math.pi)
+            ),
+                "flat": mdp.UniformVelocityCommandCfg.Ranges(
+                lin_vel_x=(-3.0, 3.0), lin_vel_y=(-1.0, 1.0), ang_vel_z=(-math.pi, math.pi), heading=(-math.pi, math.pi)
+            ),
+                "hf_pyramid_slope": mdp.UniformVelocityCommandCfg.Ranges(
+                lin_vel_x=(-2.0, 2.0), lin_vel_y=(-1.0, 1.0), ang_vel_z=(-1.5, 1.5), heading=(-math.pi, math.pi)
+            ),
+                "hf_pyramid_slope_inv": mdp.UniformVelocityCommandCfg.Ranges(
+                lin_vel_x=(-2.0, 2.0), lin_vel_y=(-1.0, 1.0), ang_vel_z=(-1.5, 1.5), heading=(-math.pi, math.pi)
+            ),
+                },
+            curriculum_schedule=[
+            {'iter': 20000, 'lin_vel_x': [-3.0, 3.0], 'lin_vel_y': [-1.0, 1.0], 'ang_vel_yaw': [-math.pi, math.pi], 'heading': [-math.pi, math.pi]},
+            {'iter': 15000, 'lin_vel_x': [-2.5, 2.5], 'lin_vel_y': [-1.0, 1.0], 'ang_vel_yaw': [-2.5, 2.5], 'heading': [-math.pi, math.pi]},
+            {'iter': 10000, 'lin_vel_x': [-2.0, 2.0], 'lin_vel_y': [-1.0, 1.0], 'ang_vel_yaw': [-2.0, 2.0], 'heading': [-math.pi, math.pi]},
+            ], # 根据iter倒序排布
+        )
+
+
+class TopsunRoughEnvCfgV7DRAligned4Hard(TopsunRoughEnvCfgV7DRAligned4):
+    def __post_init__(self):
+        super().__post_init__()
+        self.scene.terrain.terrain_generator = mdp.ROUGH_HARD_CFG
+        
+
+# 尝试base_height_l2的terrain reward scale=0, target_height=0.48
+class TopsunRoughEnvCfgV7DRAligned5(TopsunRoughEnvCfgV7DRAligned4):
+    def __post_init__(self):
+        super().__post_init__()
+        self.rewards.base_height_l2 = RewTerm(
+            func=mdp.base_height_l2_with_terrain, 
+            weight=-50.0, 
+            params={
+                "asset_cfg": SceneEntityCfg("robot", body_names=BASE_LINK_NAME),
+                "sensor_cfg": SceneEntityCfg("height_scanner_log"),
+                "log_manager": "terrain_scan",
+                "height_threshold": 0.03,
+                "terrain_reward_scale": 0.0,
+                "target_height": 0.48
+            }
         )
