@@ -343,6 +343,7 @@ class ObservationsCfg:
     @configclass
     class SingleObsCfg(PolicyCfg):
         def __post_init__(self):
+            super().__post_init__()
             self.history_length = 1
     
     policy: PolicyCfg = PolicyCfg()
@@ -1420,7 +1421,7 @@ class TopsunRoughEnvCfgV10DRH10(TopsunRoughEnvCfgV8DRH10):
         super().__post_init__()
         self.rewards.wheel_vel_penalty = RewTerm(
             func=mdp.wheel_vel_penalty,
-            weight=-0.0001, 
+            weight=-0.001, 
             params={
                 "sensor_cfg": SceneEntityCfg("contact_forces", body_names=FOOT_LINK_NAME),
                 "asset_cfg": SceneEntityCfg("robot", joint_names=WHEEL_JOINT_NAMES),
@@ -1431,12 +1432,19 @@ class TopsunRoughEnvCfgV10DRH10(TopsunRoughEnvCfgV8DRH10):
             }
         )
 
-class TopsunRoughEnvCfgV11DRH10(TopsunRoughEnvCfgV10DRH10):
+class TopsunRoughEnvCfgV11DRH10(TopsunRoughEnvCfgV8DRH10):
     def __post_init__(self):
         super().__post_init__()
+        # IMPORTANT: 从这个版本开始，修了SingleObs里没有enable_corruption的bug
+
+class TopsunRoughEnvCfgV12DRH10(TopsunRoughEnvCfgV11DRH10):
+    def __post_init__(self):
+        super().__post_init__()
+        self.rewards.track_lin_vel_xy_exp.weight = 2.0
+        self.rewards.track_ang_vel_z_exp.weight = 1.0
         self.rewards.wheel_vel_penalty = RewTerm(
             func=mdp.wheel_vel_penalty,
-            weight=-0.0001, 
+            weight=-0.001, 
             params={
                 "sensor_cfg": SceneEntityCfg("contact_forces", body_names=FOOT_LINK_NAME),
                 "asset_cfg": SceneEntityCfg("robot", joint_names=WHEEL_JOINT_NAMES),
@@ -1446,3 +1454,19 @@ class TopsunRoughEnvCfgV11DRH10(TopsunRoughEnvCfgV10DRH10):
                 "standing_scale": 100.0
             }
         )
+
+class TopsunRoughEnvCfgV13DRH10(TopsunRoughEnvCfgV12DRH10):
+    def __post_init__(self):
+        super().__post_init__()
+        self.rewards.lin_vel_z_l2 = RewTerm(
+            func=mdp.lin_vel_z_l2_terrain, 
+            weight=-2.0,
+            params={
+                "log_manager": "terrain_scan",
+                "terrain_reward_scale": 0.0
+            }
+        )
+        self.events.base_linear_velocity = None
+
+
+

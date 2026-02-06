@@ -314,3 +314,93 @@ class OriginAlignedEnvCfg(Topsun250RoughV1EnvCfg):
             {'iter': 50000, 'lin_vel_x': [-2.0, 2.0], 'lin_vel_y': [-1.0, 1.0], 'ang_vel_yaw': [-2.0, 2.0], 'heading': [-math.pi, math.pi]},
             ], # 根据iter倒序排布
         )
+
+class OriginAlignedEnvCfgV2(OriginAlignedEnvCfg):
+    def __post_init__(self):
+        super().__post_init__()
+        self.events.randomize_rigid_body_material = EventTerm(
+            func=mdp.randomize_rigid_body_material,
+            mode="startup",
+            params={
+                "asset_cfg": SceneEntityCfg("robot", body_names=".*"),
+                "static_friction_range": (0.2, 1.3),
+                "dynamic_friction_range": (0.2, 1.3),
+                "restitution_range": (0.0, 0.5),
+                "num_buckets": 512,
+                "make_consistent": True
+            },
+        )
+
+        self.events.randomize_actuator_gains = EventTerm(
+            func=mdp.randomize_actuator_gains,
+            mode="reset",
+            params={
+                "asset_cfg": SceneEntityCfg("robot", joint_names=".*"),
+                "stiffness_distribution_params": (0.9, 1.1),
+                "damping_distribution_params": (0.9, 1.1),
+                "operation": "scale",
+                "distribution": "uniform",
+            },
+        )
+        
+        self.events.randomize_push_robot = EventTerm(
+            func=mdp.push_by_setting_velocity,
+            mode="interval",
+            interval_range_s=(10.0, 15.0),
+            params={"velocity_range": {"x": (-0.5, 0.5), "y": (-0.5, 0.5)}},
+        )
+        
+        
+        self.events.randomize_apply_external_force_torque = EventTerm(
+            func=mdp.apply_external_force_torque,
+            mode="reset",
+            params={
+                "asset_cfg": SceneEntityCfg("robot", body_names="base"),
+                "force_range": (-10.0, 10.0),
+                "torque_range": (-10.0, 10.0),
+            },
+        )
+        
+        self.events.reset_base = EventTerm(
+            func=mdp.reset_root_state_uniform,
+            mode="reset",
+            params={
+                "pose_range": {"x": (-0.5, 0.5), "y": (-0.5, 0.5), "z": (0.0, 0.2), "yaw": (-3.14, 3.14)},
+                "velocity_range": {
+                    "x": (-0.5, 0.5),
+                    "y": (-0.5, 0.5),
+                    "z": (-0.5, 0.5),
+                    "roll": (-0.5, 0.5),
+                    "pitch": (-0.5, 0.5),
+                    "yaw": (-0.5, 0.5),
+                },
+            },
+        )
+
+
+class OriginAlignedEnvCfgV3Hard(OriginAlignedEnvCfgV2):
+    def __post_init__(self):
+        super().__post_init__()
+        self.rewards.stand_stance = RewTerm(
+            func=mdp.stand_stance_reward,
+            weight=0.2, 
+            params={
+                "sensor_cfg": SceneEntityCfg("contact_forces", body_names=self.foot_link_name),
+                "contact_force_threshold": 1.0,
+                "log_manager": "terrain_scan",
+                "terrain_reward_scale": 0.05,
+            }
+        )
+        self.rewards.wheel_vel_penalty = RewTerm(
+            func=mdp.wheel_vel_penalty,
+            weight=-0.001, 
+            params={
+                "sensor_cfg": SceneEntityCfg("contact_forces", body_names=self.foot_link_name),
+                "asset_cfg": SceneEntityCfg("robot", joint_names=self.wheel_joint_names),
+                "command_name": "base_velocity",
+                "velocity_threshold": 0.1,
+                "command_threshold": 0.1,
+                "standing_scale": 100.0
+            }
+        )
+        self.scene.terrain.terrain_generator = mdp.ROUGH_HARD_CFG
