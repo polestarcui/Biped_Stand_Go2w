@@ -1470,3 +1470,156 @@ class TopsunRoughEnvCfgV13DRH10(TopsunRoughEnvCfgV12DRH10):
 
 
 
+class TopsunRoughEnvCfgV14DR(TopsunRoughEnvCfgV8DR):
+    def __post_init__(self):
+        super().__post_init__()
+        self.observations.policy.history_length = 5
+        self.rewards.stand_stance.params["terrain_reward_scale"] = 0.0
+        # self.rewards.stand_stance.weight = 0.2
+        self.rewards.ang_vel_xy_l2 = RewTerm(
+            func=mdp.ang_vel_xy_l2_terrain, 
+            weight=-0.05,
+            params={
+                "log_manager": "terrain_scan",
+                "terrain_reward_scale": 0.1
+            }
+        )
+        self.rewards.base_height_l2 = RewTerm(
+            func=mdp.base_height_l2_with_terrain, 
+            weight=-50.0, 
+            params={
+                "asset_cfg": SceneEntityCfg("robot", body_names=BASE_LINK_NAME),
+                "sensor_cfg": SceneEntityCfg("height_scanner_log"),
+                "log_manager": "terrain_scan",
+                "height_threshold": 0.03,
+                "terrain_reward_scale": 1.0,
+                "target_height": 0.48
+            }
+        )
+        self.rewards.feet_xy_target = RewTerm(
+                func=mdp.reward_feet_position_xy_l2,
+                weight=-1.0,
+                params={
+                    "asset_cfg_feet": SceneEntityCfg("robot", body_names=FOOT_LINK_NAME),
+                    "stand_still_scale": 1.0,
+                    "log_manager": "terrain_scan",
+                    "terrain_reward_scale": 0.0,
+                    "target_xy": [
+                        [0.30,  0.19],   # FL
+                        [0.30, -0.19],   # FR
+                        [-0.30,  0.19],  # RL
+                        [-0.30, -0.19],  # RR
+                    ]
+                }
+        )
+
+        self.commands.base_velocity = mdp.UniformVelTerrainCmdCfg(
+            asset_name="robot",
+            resampling_time_range=(5.0, 5.0),
+            rel_standing_envs=0.1,
+            rel_heading_envs=1.0,
+            heading_command=False, # note here, no heading command!
+            heading_control_stiffness=0.5,
+            debug_vis=True,
+            cycle_time=0.5,
+            rough_terrain_level=0,
+            use_phase_cmd=False,
+            ranges = mdp.UniformVelocityCommandCfg.Ranges(
+                lin_vel_x=(-1.0, 1.0), lin_vel_y=(-1.0, 1.0), ang_vel_z=(-1.0, 1.0), heading=(-math.pi, math.pi)
+            ),
+            terrain_max_ranges={
+                "pyramid_stairs": mdp.UniformVelocityCommandCfg.Ranges(
+                lin_vel_x=(-1.5, 1.5), lin_vel_y=(-1.0, 1.0), ang_vel_z=(-1.0, 1.0), heading=(-math.pi, math.pi)
+            ),
+                "pyramid_stairs_inv": mdp.UniformVelocityCommandCfg.Ranges(
+                lin_vel_x=(-1.5, 1.5), lin_vel_y=(-1.0, 1.0), ang_vel_z=(-1.0, 1.0), heading=(-math.pi, math.pi)
+            ),
+                "box": mdp.UniformVelocityCommandCfg.Ranges(
+                lin_vel_x=(-1.5, 1.5), lin_vel_y=(-1.0, 1.0), ang_vel_z=(-1.5, 1.5), heading=(-math.pi, math.pi)
+            ),
+                "random_rough": mdp.UniformVelocityCommandCfg.Ranges(
+                lin_vel_x=(-2.0, 2.0), lin_vel_y=(-1.0, 1.0), ang_vel_z=(-1.5, 1.5), heading=(-math.pi, math.pi)
+            ),
+                "flat": mdp.UniformVelocityCommandCfg.Ranges(
+                lin_vel_x=(-3.0, 3.0), lin_vel_y=(-1.0, 1.0), ang_vel_z=(-2.5, 2.5), heading=(-math.pi, math.pi)
+            ),
+                "hf_pyramid_slope": mdp.UniformVelocityCommandCfg.Ranges(
+                lin_vel_x=(-2.0, 2.0), lin_vel_y=(-1.0, 1.0), ang_vel_z=(-1.5, 1.5), heading=(-math.pi, math.pi)
+            ),
+                "hf_pyramid_slope_inv": mdp.UniformVelocityCommandCfg.Ranges(
+                lin_vel_x=(-2.0, 2.0), lin_vel_y=(-1.0, 1.0), ang_vel_z=(-1.5, 1.5), heading=(-math.pi, math.pi)
+            ),
+                },
+            curriculum_schedule=[
+            {'iter': 35000, 'lin_vel_x': [-3.0, 3.0], 'lin_vel_y': [-1.0, 1.0], 'ang_vel_yaw': [-2.5, 2.5], 'heading': [-math.pi, math.pi]},
+            {'iter': 30000, 'lin_vel_x': [-2.5, 2.5], 'lin_vel_y': [-1.0, 1.0], 'ang_vel_yaw': [-2.0, 2.0], 'heading': [-math.pi, math.pi]},
+            {'iter': 25000, 'lin_vel_x': [-2.0, 2.0], 'lin_vel_y': [-1.0, 1.0], 'ang_vel_yaw': [-1.5, 1.5], 'heading': [-math.pi, math.pi]},
+            ], # 根据iter倒序排布
+        )
+        self.rewards.track_lin_vel_xy_exp.weight = 2.0
+        self.rewards.track_ang_vel_z_exp.weight = 1.0
+        self.rewards.wheel_vel_penalty = RewTerm(
+            func=mdp.wheel_vel_penalty,
+            weight=-0.001, 
+            params={
+                "sensor_cfg": SceneEntityCfg("contact_forces", body_names=FOOT_LINK_NAME),
+                "asset_cfg": SceneEntityCfg("robot", joint_names=WHEEL_JOINT_NAMES),
+                "command_name": "base_velocity",
+                "velocity_threshold": 0.1,
+                "command_threshold": 0.1,
+                "standing_scale": 100.0
+            }
+        )
+
+
+class TopsunRoughEnvCfgV15DR(TopsunRoughEnvCfgV14DR):
+    def __post_init__(self):
+        super().__post_init__()
+        self.rewards.track_lin_vel_xy_exp.weight = 1.0
+        self.rewards.track_ang_vel_z_exp.weight = 0.5
+        
+class TopsunRoughEnvCfgV16DRH10(TopsunRoughEnvCfgV15DR):
+    def __post_init__(self):
+        super().__post_init__()
+        self.observations.policy.history_length = 10
+        self.rewards.wheel_vel_penalty = RewTerm(
+            func=mdp.wheel_vel_penalty,
+            weight=-0.001, 
+            params={
+                "sensor_cfg": SceneEntityCfg("contact_forces", body_names=FOOT_LINK_NAME),
+                "asset_cfg": SceneEntityCfg("robot", joint_names=WHEEL_JOINT_NAMES),
+                "command_name": "base_velocity",
+                "velocity_threshold": 0.1,
+                "command_threshold": 0.1,
+                "standing_scale": 10.0
+            }
+        )
+        self.rewards.feet_xy_target = RewTerm(
+                func=mdp.reward_feet_position_xy_l2,
+                weight=-1.0,
+                params={
+                    "asset_cfg_feet": SceneEntityCfg("robot", body_names=FOOT_LINK_NAME),
+                    "stand_still_scale": 1.0,
+                    "log_manager": "terrain_scan",
+                    "terrain_reward_scale": 0.5,
+                    "target_xy": [
+                        [0.30,  0.19],   # FL
+                        [0.30, -0.19],   # FR
+                        [-0.30,  0.19],  # RL
+                        [-0.30, -0.19],  # RR
+                    ]
+                }
+        )
+        self.rewards.stand_stance.params["terrain_reward_scale"] = 0.05
+        self.rewards.stand_stance.weight = 1.0
+        
+class TopsunRoughEnvCfgV17DRH10(TopsunRoughEnvCfgV16DRH10):
+    def __post_init__(self):
+        super().__post_init__()
+        self.rewards.track_lin_vel_xy_exp.weight = 2.0
+        self.rewards.track_ang_vel_z_exp.weight = 1.0
+
+class TopsunRoughEnvCfgV6DRFixed(TopsunRoughEnvCfgV6DR):
+    def __post_init__(self):
+        super().__post_init__()
+        

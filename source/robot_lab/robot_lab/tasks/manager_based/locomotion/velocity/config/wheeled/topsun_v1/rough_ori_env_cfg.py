@@ -404,3 +404,57 @@ class OriginAlignedEnvCfgV3Hard(OriginAlignedEnvCfgV2):
             }
         )
         self.scene.terrain.terrain_generator = mdp.ROUGH_HARD_CFG
+
+class OriginAlignedEnvCfgV4(OriginAlignedEnvCfgV2):
+    def __post_init__(self):
+        super().__post_init__()
+        self.rewards.stand_stance = RewTerm(
+            func=mdp.stand_stance_reward,
+            weight=0.2, 
+            params={
+                "sensor_cfg": SceneEntityCfg("contact_forces", body_names=self.foot_link_name),
+                "contact_force_threshold": 1.0,
+                "log_manager": "terrain_scan",
+                "terrain_reward_scale": 0.05,
+            }
+        )
+        self.rewards.wheel_vel_penalty = RewTerm(
+            func=mdp.wheel_vel_penalty,
+            weight=-0.001, 
+            params={
+                "sensor_cfg": SceneEntityCfg("contact_forces", body_names=self.foot_link_name),
+                "asset_cfg": SceneEntityCfg("robot", joint_names=self.wheel_joint_names),
+                "command_name": "base_velocity",
+                "velocity_threshold": 0.1,
+                "command_threshold": 0.1,
+                "standing_scale": 100.0
+            }
+        )
+        self.rewards.feet_xy_target = RewTerm(
+                func=mdp.reward_feet_position_xy_l2,
+                weight=-1.0,
+                params={
+                    "asset_cfg_feet": SceneEntityCfg("robot", body_names=self.foot_link_name),
+                    "stand_still_scale": 1.0,
+                    "log_manager": "terrain_scan",
+                    "terrain_reward_scale": 0.5,
+                    "target_xy": [
+                        [0.30,  0.19],   # FL
+                        [0.30, -0.19],   # FR
+                        [-0.30,  0.19],  # RL
+                        [-0.30, -0.19],  # RR
+                    ]
+                }
+        )
+        self.rewards.base_height_l2 = RewTerm(
+            func=mdp.base_height_l2_with_terrain, 
+            weight=-50.0, 
+            params={
+                "asset_cfg": SceneEntityCfg("robot", body_names=self.foot_link_name),
+                "sensor_cfg": SceneEntityCfg("height_scanner_log"),
+                "log_manager": "terrain_scan",
+                "height_threshold": 0.03,
+                "terrain_reward_scale": 1.0,
+                "target_height": 0.48
+            }
+        )
