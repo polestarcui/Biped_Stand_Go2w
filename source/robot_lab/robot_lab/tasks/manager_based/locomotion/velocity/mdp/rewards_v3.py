@@ -733,3 +733,12 @@ def wheel_differential_kinematics_penalty(
     penalty = torch.where(apply_penalty_mask, raw_penalty, 0.0)
     
     return penalty
+
+
+def action_smoothness_l2(env: ManagerBasedRLEnv) -> torch.Tensor:
+    # Penalize changes in actions
+    diff = torch.square(env.action_manager.action - 2 * env.action_manager.prev_action + env.action_manager.prev_prev_action)
+    diff = diff * (env.action_manager.prev_action[:, :] != 0)  # ignore first step
+    diff = diff * (env.action_manager.prev_prev_action[:, :] != 0)  # ignore second step
+    return torch.sum(diff, dim=1)
+

@@ -1622,4 +1622,231 @@ class TopsunRoughEnvCfgV17DRH10(TopsunRoughEnvCfgV16DRH10):
 class TopsunRoughEnvCfgV6DRFixed(TopsunRoughEnvCfgV6DR):
     def __post_init__(self):
         super().__post_init__()
+
+class TopsunRoughEnvCfgV6DRFixed2(TopsunRoughEnvCfgV6DR):
+    def __post_init__(self):
+        super().__post_init__()
+        self.rewards.stand_stance.params["terrain_reward_scale"] = 0.05
+        self.rewards.stand_stance.weight = 1.0
+
+class TopsunRoughEnvCfgV6DRFixed3(TopsunRoughEnvCfgV6DR):
+    def __post_init__(self):
+        super().__post_init__()
+        self.commands.base_velocity = mdp.UniformVelTerrainCmdCfg(
+            asset_name="robot",
+            resampling_time_range=(5.0, 5.0),
+            rel_standing_envs=0.1,
+            rel_heading_envs=1.0,
+            heading_command=False, # note here, no heading command!
+            heading_control_stiffness=0.5,
+            debug_vis=True,
+            cycle_time=0.5,
+            rough_terrain_level=0,
+            use_phase_cmd=False,
+            ranges = mdp.UniformVelocityCommandCfg.Ranges(
+                lin_vel_x=(-2.0, 2.0), lin_vel_y=(-1.0, 1.0), ang_vel_z=(-1.5, 1.5), heading=(-math.pi, math.pi)
+            ),
+            terrain_max_ranges={
+                "pyramid_stairs": mdp.UniformVelocityCommandCfg.Ranges( 
+                lin_vel_x=(-1.5, 1.5), lin_vel_y=(-1.0, 1.0), ang_vel_z=(-1.0, 1.0), heading=(-math.pi, math.pi)
+            ),
+                "pyramid_stairs_inv": mdp.UniformVelocityCommandCfg.Ranges(
+                lin_vel_x=(-1.5, 1.5), lin_vel_y=(-1.0, 1.0), ang_vel_z=(-1.0, 1.0), heading=(-math.pi, math.pi)
+            ),
+                "box": mdp.UniformVelocityCommandCfg.Ranges(
+                lin_vel_x=(-1.5, 1.5), lin_vel_y=(-1.0, 1.0), ang_vel_z=(-1.5, 1.5), heading=(-math.pi, math.pi)
+            ),
+                "random_rough": mdp.UniformVelocityCommandCfg.Ranges(
+                lin_vel_x=(-2.0, 2.0), lin_vel_y=(-1.0, 1.0), ang_vel_z=(-1.5, 1.5), heading=(-math.pi, math.pi)
+            ),
+                "flat": mdp.UniformVelocityCommandCfg.Ranges(
+                lin_vel_x=(-3.0, 3.0), lin_vel_y=(-1.0, 1.0), ang_vel_z=(-math.pi, math.pi), heading=(-math.pi, math.pi)
+            ),
+                "hf_pyramid_slope": mdp.UniformVelocityCommandCfg.Ranges(
+                lin_vel_x=(-2.0, 2.0), lin_vel_y=(-1.0, 1.0), ang_vel_z=(-1.5, 1.5), heading=(-math.pi, math.pi)
+            ),
+                "hf_pyramid_slope_inv": mdp.UniformVelocityCommandCfg.Ranges(
+                lin_vel_x=(-2.0, 2.0), lin_vel_y=(-1.0, 1.0), ang_vel_z=(-1.5, 1.5), heading=(-math.pi, math.pi)
+            ),
+                },
+            curriculum_schedule=[
+            {'iter': 40000, 'lin_vel_x': [-3.0, 3.0], 'lin_vel_y': [-1.0, 1.0], 'ang_vel_yaw': [-math.pi, math.pi], 'heading': [-math.pi, math.pi]},
+            {'iter': 35000, 'lin_vel_x': [-2.5, 2.5], 'lin_vel_y': [-1.0, 1.0], 'ang_vel_yaw': [-2.5, 2.5], 'heading': [-math.pi, math.pi]},
+            ], # 根据iter倒序排布
+        )
         
+class TopsunRoughEnvCfgV6DRFixed4(TopsunRoughEnvCfgV6DR):
+    def __post_init__(self):
+        super().__post_init__()
+        self.commands.base_velocity.rough_terrain_level = 9
+        
+
+# 又看了一下mujoco的楼梯设置和lab里训练是一模一样的，但是楼梯就是上不好，说明问题还是在尝试用前轮蹭楼梯这个问题上
+# 尝试解决这个问题：直接完全让狗对着楼梯直着上试试
+# 另外觉得粗糙地形没必要给四脚着地奖励了，直接把这个奖励的terrain_reward_scale调成0，专注于让狗学会直着上楼梯
+class TopsunRoughEnvCfgV6DRFixed5(TopsunRoughEnvCfgV6DRFixed3):
+    def __post_init__(self):
+        super().__post_init__()
+        self.rewards.stand_stance.params["terrain_reward_scale"] = 0.0
+        self.commands.base_velocity.rough_terrain_level = 9
+        self.events.reset_base = EventTerm(
+        func=mdp.reset_root_state_uniform,
+            mode="reset",
+            params={
+                # Override params from subclass (Effectively fixed reset)
+                "pose_range": {"x": (-0.0, 0.0), "y": (-0.0, 0.0), "yaw": (-0, 0)},
+                "velocity_range": {
+                    "x": (0.0, 0.0), "y": (0.0, 0.0), "z": (0.0, 0.0),
+                    "roll": (0.0, 0.0), "pitch": (0.0, 0.0), "yaw": (0.0, 0.0),
+                },
+            },
+        )
+        self.events.randomize_push_robot = EventTerm(
+            func=mdp.push_by_setting_velocity,
+            mode="interval",
+            interval_range_s=(10.0, 15.0),
+            params={
+                "velocity_range": {
+                    "x": (-0.5, 0.5), 
+                    "y": (-0.5, 0.5),
+                    "roll": (-0.7, 0.7),
+                    "pitch": (-0.7, 0.7),
+                    "yaw": (-0.7, 0.7)
+                }
+            }
+        )
+        self.events.randomize_apply_external_force_torque = None
+        
+# 又看了一下mujoco的楼梯设置和lab里训练是一模一样的，但是楼梯就是上不好，说明问题还是在尝试用前轮蹭楼梯这个问题上
+# 尝试解决这个问题：进一步增大摩擦力域随机化来打消狗尝试蹭轮子的行为
+# 另外觉得粗糙地形没必要给四脚着地奖励了，直接把这个奖励的terrain_reward_scale调成0，专注于让狗学会直着上楼梯
+class TopsunRoughEnvCfgV6DRFixed6(TopsunRoughEnvCfgV6DRFixed3):
+    def __post_init__(self):
+        super().__post_init__()
+        self.rewards.stand_stance.params["terrain_reward_scale"] = 0.0
+        self.events.randomize_rigid_body_material = EventTerm(
+            func=mdp.randomize_rigid_body_material,
+            mode="startup",
+            params={
+                "asset_cfg": SceneEntityCfg("robot", body_names=".*"),
+                "static_friction_range": (0.05, 1.1),
+                "dynamic_friction_range": (0.05, 1.1),
+                "restitution_range": (0.0, 0.5),
+                "num_buckets": 512,
+                "make_consistent": True
+            },
+        )
+
+# 结合上面两个版本的修改，既增大摩擦力随机化又让狗直着上楼梯
+# 因为fixed3比fixed好，也就是说指令从一开始就很大，很好
+# 那么可以尝试进一步放宽楼梯地形的指令范围试试
+# 根据情况选择继承fixed3\6\7，还要注意这个类会覆盖指令的rough_terrain_level
+class TopsunRoughEnvCfgV6DRFixed7(TopsunRoughEnvCfgV6DRFixed3):
+    def __post_init__(self):
+        super().__post_init__()
+        self.rewards.stand_stance.params["terrain_reward_scale"] = 0.0
+        self.events.randomize_rigid_body_material = EventTerm(
+            func=mdp.randomize_rigid_body_material,
+            mode="startup",
+            params={
+                "asset_cfg": SceneEntityCfg("robot", body_names=".*"),
+                "static_friction_range": (0.05, 1.1),
+                "dynamic_friction_range": (0.05, 1.1),
+                "restitution_range": (0.0, 0.5),
+                "num_buckets": 512,
+                "make_consistent": True
+            },
+        )
+        self.events.reset_base = EventTerm(
+            func=mdp.reset_root_state_uniform,
+            mode="reset",
+            params={
+                # Override params from subclass (Effectively fixed reset)
+                "pose_range": {"x": (-0.0, 0.0), "y": (-0.0, 0.0), "yaw": (-0, 0)},
+                "velocity_range": {
+                    "x": (0.0, 0.0), "y": (0.0, 0.0), "z": (0.0, 0.0),
+                    "roll": (0.0, 0.0), "pitch": (0.0, 0.0), "yaw": (0.0, 0.0),
+                },
+            },
+        )
+        self.events.randomize_push_robot = EventTerm(
+            func=mdp.push_by_setting_velocity,
+            mode="interval",
+            interval_range_s=(10.0, 15.0),
+            params={
+                "velocity_range": {
+                    "x": (-0.5, 0.5), 
+                    "y": (-0.5, 0.5),
+                    "roll": (-0.7, 0.7),
+                    "pitch": (-0.7, 0.7),
+                    "yaw": (-0.7, 0.7)
+                }
+            }
+        )
+        self.events.randomize_apply_external_force_torque = None
+        
+        self.commands.base_velocity = mdp.UniformVelTerrainCmdCfg(
+            asset_name="robot",
+            resampling_time_range=(5.0, 5.0),
+            rel_standing_envs=0.1,
+            rel_heading_envs=1.0,
+            heading_command=False, # note here, no heading command!
+            heading_control_stiffness=0.5,
+            debug_vis=True,
+            cycle_time=0.5,
+            rough_terrain_level=9, # 根据情况选择0或9
+            use_phase_cmd=False,
+            ranges = mdp.UniformVelocityCommandCfg.Ranges(
+                lin_vel_x=(-2.5, 2.5), lin_vel_y=(-1.0, 1.0), ang_vel_z=(-1.5, 1.5), heading=(-math.pi, math.pi)
+            ),
+            terrain_max_ranges={
+                "pyramid_stairs": mdp.UniformVelocityCommandCfg.Ranges( 
+                lin_vel_x=(-2.5, 2.5), lin_vel_y=(-1.0, 1.0), ang_vel_z=(-1.0, 1.0), heading=(-math.pi, math.pi)
+            ),
+                "pyramid_stairs_inv": mdp.UniformVelocityCommandCfg.Ranges(
+                lin_vel_x=(-2.5, 2.5), lin_vel_y=(-1.0, 1.0), ang_vel_z=(-1.0, 1.0), heading=(-math.pi, math.pi)
+            ),
+                "box": mdp.UniformVelocityCommandCfg.Ranges(
+                lin_vel_x=(-2.0, 2.0), lin_vel_y=(-1.0, 1.0), ang_vel_z=(-1.5, 1.5), heading=(-math.pi, math.pi)
+            ),
+                "random_rough": mdp.UniformVelocityCommandCfg.Ranges(
+                lin_vel_x=(-2.0, 2.0), lin_vel_y=(-1.0, 1.0), ang_vel_z=(-1.5, 1.5), heading=(-math.pi, math.pi)
+            ),
+                "flat": mdp.UniformVelocityCommandCfg.Ranges(
+                lin_vel_x=(-3.0, 3.0), lin_vel_y=(-1.0, 1.0), ang_vel_z=(-math.pi, math.pi), heading=(-math.pi, math.pi)
+            ),
+                "hf_pyramid_slope": mdp.UniformVelocityCommandCfg.Ranges(
+                lin_vel_x=(-2.0, 2.0), lin_vel_y=(-1.0, 1.0), ang_vel_z=(-1.5, 1.5), heading=(-math.pi, math.pi)
+            ),
+                "hf_pyramid_slope_inv": mdp.UniformVelocityCommandCfg.Ranges(
+                lin_vel_x=(-2.0, 2.0), lin_vel_y=(-1.0, 1.0), ang_vel_z=(-1.5, 1.5), heading=(-math.pi, math.pi)
+            ),
+                },
+            curriculum_schedule=[
+            {'iter': 40000, 'lin_vel_x': [-3.0, 3.0], 'lin_vel_y': [-1.0, 1.0], 'ang_vel_yaw': [-math.pi, math.pi], 'heading': [-math.pi, math.pi]},
+            ], # 根据iter倒序排布
+        )
+
+# 单独看看在楼梯地形调大stand_stance有没有影响
+class TopsunRoughEnvCfgV6DRFixed8(TopsunRoughEnvCfgV6DRFixed3):
+    def __post_init__(self):
+        super().__post_init__()
+        self.rewards.stand_stance.params["terrain_reward_scale"] = 0.5
+
+# 在楼梯地形调大stand_stance，同时调整摩擦力随机化的范围，看看对性能的影响
+class TopsunRoughEnvCfgV6DRFixed9(TopsunRoughEnvCfgV6DRFixed3):
+    def __post_init__(self):
+        super().__post_init__()
+        self.rewards.stand_stance.params["terrain_reward_scale"] = 0.5
+        self.events.randomize_rigid_body_material = EventTerm(
+            func=mdp.randomize_rigid_body_material,
+            mode="startup",
+            params={
+                "asset_cfg": SceneEntityCfg("robot", body_names=".*"),
+                "static_friction_range": (0.05, 1.2),
+                "dynamic_friction_range": (0.05, 1.2),
+                "restitution_range": (0.0, 0.5),
+                "num_buckets": 512,
+                "make_consistent": True
+            },
+        )

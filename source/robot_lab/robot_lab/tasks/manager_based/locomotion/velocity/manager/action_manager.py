@@ -1,7 +1,17 @@
 from isaaclab.managers import ActionManager
 import torch
+from collections.abc import Sequence
 
 class ActionManagerWithDelay(ActionManager):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self._prev_prev_action = torch.zeros_like(self._action)
+    
+    def reset(self, env_ids: Sequence[int] | None = None) -> dict[str, torch.Tensor]:
+        super().reset(env_ids)
+        self._prev_prev_action.zero_()
+        return {}
+    
     def process_action(self, action: torch.Tensor):
         raise NotImplementedError("Use update_action() and process_action_with_delay() instead for ActionManagerWithDelay.")
     
@@ -28,5 +38,10 @@ class ActionManagerWithDelay(ActionManager):
     def update_action(self, action: torch.Tensor):
         if self.total_action_dim != action.shape[1]:
             raise ValueError(f"Invalid action shape, expected: {self.total_action_dim}, received: {action.shape[1]}.")
+        self._prev_prev_action[:] = self._prev_action
         self._prev_action[:] = self._action
         self._action[:] = action.to(self.device)
+    
+    @property
+    def prev_prev_action(self):
+        return self._prev_prev_action

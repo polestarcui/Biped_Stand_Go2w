@@ -8,7 +8,6 @@ from . import agents
 # Register Gym environments.
 ##
 
-# 1. 注册平地环境 (Flat) - 调试首选
 gym.register(
     id="RobotLab-Isaac-Velocity-Flat-Topsun-v0",
     entry_point="isaaclab.envs:ManagerBasedRLEnv",
@@ -22,7 +21,16 @@ gym.register(
     },
 )
 
-# 2. 注册崎岖地形环境 (Rough) - 进阶训练
+gym.register(
+    id="Topsun-xjtu-v0",
+    entry_point="robot_lab.tasks.manager_based.locomotion.velocity.envs.cj_robot_manager:ActionDelayCjRobotManager",
+    disable_env_checker=True,
+    kwargs={
+        "env_cfg_entry_point": f"{__name__}.rough_env_cfg:Topsun250XJTUEnvCfgV1",
+        "rsl_rl_cfg_entry_point": f"{agents.__name__}.rsl_rl_ppo_cfg:TopsunRoughMoECTSCatELURunnerCfg",
+    },
+)
+
 gym.register(
     id="Topsun-wyh-v0",
     entry_point="robot_lab.tasks.manager_based.locomotion.velocity.envs.cj_robot_manager:ActionDelayCjRobotManager",
@@ -30,7 +38,7 @@ gym.register(
     disable_env_checker=True,
     kwargs={
         # 你的崎岖环境配置类 (注意文件名是 env_cfg)
-        "env_cfg_entry_point": f"{__name__}.rough_w_env_cfg:TopsunRoughEnvCfgV16DRH10",
+        "env_cfg_entry_point": f"{__name__}.rough_w_env_cfg:TopsunRoughEnvCfgV6DRFixed9",
         # 你的崎岖 PPO 配置类
         "rsl_rl_cfg_entry_point": f"{agents.__name__}.rsl_rl_ppo_cfg:TopsunRoughMoECTSCatELURunnerCfg",
     },
