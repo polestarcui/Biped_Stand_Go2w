@@ -812,8 +812,6 @@ class Topsun250XJTUEnvCfgV1(Topsun250XJTUEnvCfg):
         )
         self.rewards.action_rate_l2.weight = -0.01
         self.rewards.action_smoothness_l2 = RewTerm(func=mdp.action_smoothness_l2, weight=-0.01)
-        # self.rewards.action_rate_l2.weight = -0.005
-        # self.rewards.action_smoothness_l2 = RewTerm(func=mdp.action_smoothness_l2, weight=-0.002)
         self.rewards.joint_torques_l2 = RewTerm(
             func=mdp.joint_torques_l2,
             weight=-1e-4,
@@ -874,7 +872,7 @@ class Topsun250XJTUEnvCfgV2(Topsun250XJTUEnvCfgV1):
         )
 
 
-# V1 + 调大摩擦力域随机化
+# V2 + 调大摩擦力域随机化
 class Topsun250XJTUEnvCfgV3(Topsun250XJTUEnvCfgV2):
     def __post_init__(self):
         super().__post_init__()
@@ -894,3 +892,9 @@ class Topsun250XJTUEnvCfgV3(Topsun250XJTUEnvCfgV2):
                 "make_consistent": True
             },
         )
+
+# V2 + 调高楼梯高度
+class Topsun250XJTUEnvCfgV4(Topsun250XJTUEnvCfgV2):
+    def __post_init__(self):
+        super().__post_init__()
+        self.scene.terrain.terrain_generator = mdp.ROUGH_MEDIUM_CFG
