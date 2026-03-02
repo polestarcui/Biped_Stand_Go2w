@@ -132,14 +132,13 @@ def wheel_vel_penalty(
     cmd = torch.linalg.norm(env.command_manager.get_command(command_name)[:,:3], dim=1)
     body_vel = torch.linalg.norm(asset.data.root_lin_vel_b[:, :2], dim=1)
     joint_vel = torch.abs(asset.data.joint_vel[:, asset_cfg.joint_ids])
-    contact_sensor: ContactSensor = env.scene.sensors[sensor_cfg.name]
-    in_air = contact_sensor.compute_first_air(env.step_dt)[:, sensor_cfg.body_ids]
-    running_reward = torch.sum(in_air * joint_vel, dim=1)
-    standing_reward = torch.sum(joint_vel, dim=1) * standing_scale
+    # contact_sensor: ContactSensor = env.scene.sensors[sensor_cfg.name]
+    # in_air = contact_sensor.compute_first_air(env.step_dt)[:, sensor_cfg.body_ids]
+    base_reward = torch.sum(joint_vel, dim=1)
     reward = torch.where(
         torch.logical_or(cmd > command_threshold, body_vel > velocity_threshold),
-        running_reward,
-        standing_reward,
+        base_reward,
+        base_reward * standing_scale,
     )
     return reward
 
