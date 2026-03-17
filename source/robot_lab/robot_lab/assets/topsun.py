@@ -24,7 +24,7 @@ TOPSUN_V1_CFG = ArticulationCfg(
             max_depenetration_velocity=1.0,
         ),
         articulation_props=sim_utils.ArticulationRootPropertiesCfg(
-            enabled_self_collisions=False, # 轮足机器人通常不需要自碰撞，开启会拖慢速度
+            enabled_self_collisions=True, # 轮足机器人通常不需要自碰撞，开启会拖慢速度
             solver_position_iteration_count=4, 
             solver_velocity_iteration_count=0
         ),
@@ -109,7 +109,7 @@ TOPSUN_250_CFG = ArticulationCfg(
             max_depenetration_velocity=1.0,
         ),
         articulation_props=sim_utils.ArticulationRootPropertiesCfg(
-            enabled_self_collisions=False, 
+            enabled_self_collisions=True, 
             solver_position_iteration_count=4, 
             solver_velocity_iteration_count=0
         ),
@@ -193,7 +193,7 @@ TP_CFG = ArticulationCfg(
             max_depenetration_velocity=1.0,
         ),
         articulation_props=sim_utils.ArticulationRootPropertiesCfg(
-            enabled_self_collisions=False, 
+            enabled_self_collisions=True, 
             solver_position_iteration_count=4, 
             solver_velocity_iteration_count=0
         ),
