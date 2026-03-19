@@ -1171,3 +1171,19 @@ class Topsun250XJTUEnvCfgV12(Topsun250XJTUEnvCfgV9):
             {'iter': 20000, 'lin_vel_x': [-1.0, 1.0], 'lin_vel_y': [-1.0, 1.0], 'ang_vel_yaw': [-1.5, 1.5], 'heading': [-1.57, 1.57]},
             ], # 根据iter倒序排布
         )
+        
+# V12 + 加入leg默认姿态惩罚
+class Topsun250XJTUEnvCfgV13(Topsun250XJTUEnvCfgV12):
+    def __post_init__(self):
+        super().__post_init__()
+        self.rewards.leg_pos_penalty = RewTerm(
+            func=mdp.joint_pos_penalty,
+            weight=-0.1,
+            params={
+                "command_name": "base_velocity",
+                "asset_cfg": SceneEntityCfg("robot", joint_names=".*_(thigh|calf)_joint"),
+                "stand_still_scale": 1.0,
+                "command_threshold": 0.1,
+                "log_manager": "terrain_scan",
+            },
+        )
