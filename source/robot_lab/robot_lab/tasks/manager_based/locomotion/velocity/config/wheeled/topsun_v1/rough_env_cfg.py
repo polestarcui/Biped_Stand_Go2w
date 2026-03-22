@@ -1241,4 +1241,17 @@ class Topsun250XJTUEnvCfgV15(Topsun250XJTUEnvCfgV14):
             {'iter': 50000, 'lin_vel_x': [-2.0, 2.0], 'lin_vel_y': [-1.0, 1.0], 'ang_vel_yaw': [-2.0, 2.0], 'heading': [-1.57, 1.57]},
             {'iter': 10000, 'lin_vel_x': [-1.0, 1.0], 'lin_vel_y': [-1.0, 1.0], 'ang_vel_yaw': [-1.5, 1.5], 'heading': [-1.57, 1.57]},
             ], # 根据iter倒序排布
-        )        
+        )
+        
+
+# V15 + 修复地形的弹性系数
+class Topsun250XJTUEnvCfgV16(Topsun250XJTUEnvCfgV14):
+    def __post_init__(self):
+        super().__post_init__()
+        self.scene.terrain.physics_material=sim_utils.RigidBodyMaterialCfg(
+                friction_combine_mode="multiply",
+                restitution_combine_mode="average",
+                static_friction=1.0,
+                dynamic_friction=1.0,
+                restitution=0.0
+            )
