@@ -1245,7 +1245,7 @@ class Topsun250XJTUEnvCfgV15(Topsun250XJTUEnvCfgV14):
         
 
 # V15 + 修复地形的弹性系数
-class Topsun250XJTUEnvCfgV16(Topsun250XJTUEnvCfgV14):
+class Topsun250XJTUEnvCfgV16(Topsun250XJTUEnvCfgV15):
     def __post_init__(self):
         super().__post_init__()
         self.scene.terrain.physics_material=sim_utils.RigidBodyMaterialCfg(
@@ -1255,3 +1255,10 @@ class Topsun250XJTUEnvCfgV16(Topsun250XJTUEnvCfgV14):
                 dynamic_friction=1.0,
                 restitution=0.0
             )
+
+# V16 + 去掉bad_orientation termination条件 + 将env_spacing调小以增加训练效率
+class Topsun250XJTUEnvCfgV17(Topsun250XJTUEnvCfgV16):
+    def __post_init__(self):
+        super().__post_init__()
+        self.terminations.bad_orientation = None
+        self.scene.env_spacing = 1.0 # copilot: 将env_spacing调小以增加训练效率，原来调大是为了补偿bad_orientation条件导致的过早终止，现在去掉该条件后就不需要过大的env_spacing了
