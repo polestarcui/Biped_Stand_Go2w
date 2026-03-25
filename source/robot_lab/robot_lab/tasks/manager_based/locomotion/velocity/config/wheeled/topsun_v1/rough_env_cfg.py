@@ -453,15 +453,12 @@ class RewardsCfg:
     )
     
     base_height_l2 = RewTerm(
-        func=mdp.base_height_l2_with_terrain, 
+        func=mdp.base_height_l2,
         weight=-50.0, 
         params={
             "asset_cfg": SceneEntityCfg("robot", body_names=BASE_LINK_NAME),
-            "sensor_cfg": SceneEntityCfg("height_scanner_log"),
-            "log_manager": "terrain_scan",
-            "height_threshold": 0.03,
-            "terrain_reward_scale": 1.0,
-            "target_height": 0.50 
+            "target_height": 0.5,
+            "sensor_cfg": SceneEntityCfg("height_scanner"),
         }
     )
 
@@ -483,7 +480,6 @@ class RewardsCfg:
         func=mdp.wheel_vel_penalty,
         weight=-0.0001, 
         params={
-            "sensor_cfg": SceneEntityCfg("contact_forces", body_names=FOOT_LINK_NAME),
             "asset_cfg": SceneEntityCfg("robot", joint_names=WHEEL_JOINT_NAMES),
             "command_name": "base_velocity",
             "velocity_threshold": 0.1,
@@ -499,21 +495,7 @@ class RewardsCfg:
             "asset_cfg": SceneEntityCfg("robot", joint_names=".*_hip_joint"),
             "stand_still_scale": 1.0,
             "command_threshold": 0.1,
-            "log_manager": "terrain_scan",
-            "terrain_reward_scale": 1.0
         },
-    )
-
-    contact_phase = RewTerm(
-        func=mdp.contact_phase_reward,
-        weight=-1.0, 
-        params={
-            "sensor_cfg": SceneEntityCfg("contact_forces", body_names=FOOT_LINK_NAME),
-            "contact_force_threshold": 1.0,
-            "log_manager": "terrain_scan",
-            "terrain_reward_scale": 0.0,
-            "stand_still_scale": 1.0
-        }
     )
 
     feet_xy_target = RewTerm(
@@ -521,9 +503,6 @@ class RewardsCfg:
         weight=-1.0,
         params={
             "asset_cfg_feet": SceneEntityCfg("robot", body_names=".*foot"),
-            "stand_still_scale": 1.0,
-            "log_manager": "terrain_scan",
-            "terrain_reward_scale": 0.5,
             "target_xy": [
                 [0.33,  0.1834],   # FL
                 [0.33, -0.1834],   # FR
@@ -729,26 +708,7 @@ class Topsun250XJTUEnvCfg(Topsun250RoughEnvCfg):
             clip=(-100.0, 100.0),
             scale=1e-3,
         )
-        
-        ######################## Rewards ########################
-        
-        # 去掉contact_phase reward，因此去掉了命令中的相位输入，也就去掉了观测中的相位内容
-        # 不需要相位和trot步态奖励，轮足狗也能学到很好的步态
-        self.rewards.contact_phase = None
-        
-        # 使用stand_stance reward来鼓励狗的四只脚都着地而不是悬空，主要作用是让狗在向前后方向行走时转动轮子而不是跺脚，
-        # 在转向时倾向于差速而不是跺脚，同时也能稍微提升在较高难度地形上的稳定性
-        self.rewards.stand_stance = RewTerm(
-            func=mdp.stand_stance_reward,
-            weight=0.2, 
-            params={
-                "sensor_cfg": SceneEntityCfg("contact_forces", body_names=FOOT_LINK_NAME),
-                "contact_force_threshold": 1.0,
-                "log_manager": "terrain_scan",
-                "terrain_reward_scale": 0.1,
-            }
-        )
-        
+                
         ######################## Commands ########################
 
         # 指令选择heading_command=False, 没有显著影响
@@ -803,7 +763,6 @@ class Topsun250XJTUEnvCfgV1(Topsun250XJTUEnvCfg):
             func=mdp.wheel_vel_penalty,
             weight=-0.001, 
             params={
-                "sensor_cfg": SceneEntityCfg("contact_forces", body_names=FOOT_LINK_NAME),
                 "asset_cfg": SceneEntityCfg("robot", joint_names=WHEEL_JOINT_NAMES),
                 "command_name": "base_velocity",
                 "velocity_threshold": 0.1,
@@ -957,11 +916,10 @@ class Topsun250XJTUEnvCfgV6(Topsun250XJTUEnvCfgV4):
             ], # 根据iter倒序排布
         )
     
-# V1 + 去掉stand_stance奖励 + 更保守的指令采样
+# V1 + 更保守的指令采样
 class Topsun250XJTUEnvCfgV7(Topsun250XJTUEnvCfgV1):
     def __post_init__(self):
         super().__post_init__()
-        self.rewards.stand_stance = None
         self.commands.base_velocity = mdp.UniformVelTerrainCmdCfg(
             asset_name="robot",
             resampling_time_range=(5.0, 5.0),
@@ -1053,16 +1011,14 @@ class Topsun250XJTUEnvCfgV8(Topsun250XJTUEnvCfgV1):
         )
 
 
-# V1 + 去掉stand_stance奖励 + 更更保守的指令采样 + 修改wheel_vel_penalty机制，将只惩罚in air的脚变为惩罚所有脚
+# V1 + 更更保守的指令采样 + 修改wheel_vel_penalty机制，将只惩罚in air的脚变为惩罚所有脚
 class Topsun250XJTUEnvCfgV9(Topsun250XJTUEnvCfgV1):
     def __post_init__(self):
         super().__post_init__()
-        self.rewards.stand_stance = None
         self.rewards.wheel_vel_penalty = RewTerm(
             func=mdp.wheel_vel_penalty,
             weight=-0.001,
             params={
-                "sensor_cfg": SceneEntityCfg("contact_forces", body_names=FOOT_LINK_NAME),
                 "asset_cfg": SceneEntityCfg("robot", joint_names=WHEEL_JOINT_NAMES),
                 "command_name": "base_velocity",
                 "velocity_threshold": 0.1,
@@ -1176,8 +1132,9 @@ class Topsun250XJTUEnvCfgV12(Topsun250XJTUEnvCfgV9):
 class Topsun250XJTUEnvCfgV13(Topsun250XJTUEnvCfgV12):
     def __post_init__(self):
         super().__post_init__()
+        # Topsun的膝关节可以双向弯曲，因此需要约束关节位置，防止反向膝关节弯曲
         self.rewards.leg_pos_penalty = RewTerm(
-            func=mdp.joint_pos_penalty,
+            func=mdp.joint_pos_penalty_with_terrain,
             weight=-0.1,
             params={
                 "command_name": "base_velocity",
@@ -1263,7 +1220,7 @@ class Topsun250XJTUEnvCfgV17(Topsun250XJTUEnvCfgV16):
         self.terminations.bad_orientation = None
         self.scene.env_spacing = 1.0 # copilot: 将env_spacing调小以增加训练效率，原来调大是为了补偿bad_orientation条件导致的过早终止，现在去掉该条件后就不需要过大的env_spacing了
 
-# V17 + 更改指令采样范围和Go2对齐
+# V17 + 更改指令采样范围，变得保守，[-1,1]一直训练
 class Topsun250XJTUEnvCfgV18(Topsun250XJTUEnvCfgV17):
     def __post_init__(self):
         super().__post_init__()
@@ -1272,7 +1229,54 @@ class Topsun250XJTUEnvCfgV18(Topsun250XJTUEnvCfgV17):
             resampling_time_range=(5.0, 5.0),
             rel_standing_envs=0.1,
             rel_heading_envs=1.0,
-            heading_command=False, # note here, no heading command!
+            heading_command=False,
+            heading_control_stiffness=0.5,
+            debug_vis=True,
+            cycle_time=0.5,
+            rough_terrain_level=0,
+            use_phase_cmd=False,
+            ranges = mdp.UniformVelocityCommandCfg.Ranges(
+                lin_vel_x=(-0.5, 0.5), lin_vel_y=(-0.5, 0.5), ang_vel_z=(-1.0, 1.0), heading=(-1.57, 1.57)
+            ),
+            terrain_max_ranges={
+                "pyramid_stairs": mdp.UniformVelocityCommandCfg.Ranges( 
+                lin_vel_x=(-1.0, 1.0), lin_vel_y=(-1.0, 1.0), ang_vel_z=(-1.0, 1.0), heading=(-1.57, 1.57)
+            ),
+                "pyramid_stairs_inv": mdp.UniformVelocityCommandCfg.Ranges(
+                lin_vel_x=(-1.0, 1.0), lin_vel_y=(-1.0, 1.0), ang_vel_z=(-1.0, 1.0), heading=(-1.57, 1.57)
+            ),
+                "box": mdp.UniformVelocityCommandCfg.Ranges(
+                lin_vel_x=(-1.0, 1.0), lin_vel_y=(-1.0, 1.0), ang_vel_z=(-1.5, 1.5), heading=(-1.57, 1.57)
+            ),
+                "random_rough": mdp.UniformVelocityCommandCfg.Ranges(
+                lin_vel_x=(-1.5, 1.5), lin_vel_y=(-1.0, 1.0), ang_vel_z=(-1.5, 1.5), heading=(-1.57, 1.57)
+            ),
+                "flat": mdp.UniformVelocityCommandCfg.Ranges(
+                lin_vel_x=(-2.0, 2.0), lin_vel_y=(-1.0, 1.0), ang_vel_z=(-2.0, 2.0), heading=(-1.57, 1.57)
+            ),
+                "hf_pyramid_slope": mdp.UniformVelocityCommandCfg.Ranges(
+                lin_vel_x=(-1.5, 1.5), lin_vel_y=(-1.0, 1.0), ang_vel_z=(-1.5, 1.5), heading=(-1.57, 1.57)
+            ),
+                "hf_pyramid_slope_inv": mdp.UniformVelocityCommandCfg.Ranges(
+                lin_vel_x=(-1.5, 1.5), lin_vel_y=(-1.0, 1.0), ang_vel_z=(-1.5, 1.5), heading=(-1.57, 1.57)
+            ),
+                },
+            curriculum_schedule=[
+            {'iter': 10000, 'lin_vel_x': [-1.0, 1.0], 'lin_vel_y': [-1.0, 1.0], 'ang_vel_yaw': [-1.5, 1.5], 'heading': [-1.57, 1.57]},
+            ], # 根据iter倒序排布
+        )
+
+
+# V17 + 和Go2对齐
+class Topsun250XJTUEnvCfgV19(Topsun250XJTUEnvCfgV17):
+    def __post_init__(self):
+        super().__post_init__()
+        self.commands.base_velocity = mdp.UniformVelTerrainCmdCfg(
+            asset_name="robot",
+            resampling_time_range=(5.0, 5.0),
+            rel_standing_envs=0.1,
+            rel_heading_envs=1.0,
+            heading_command=False,
             heading_control_stiffness=0.5,
             debug_vis=True,
             cycle_time=0.5,
@@ -1309,50 +1313,8 @@ class Topsun250XJTUEnvCfgV18(Topsun250XJTUEnvCfgV17):
             {'iter': 10000, 'lin_vel_x': [-1.0, 1.0], 'lin_vel_y': [-1.0, 1.0], 'ang_vel_yaw': [-1.5, 1.5], 'heading': [-1.57, 1.57]},
             ], # 根据iter倒序排布
         )
-
-
-# V17 + 更改指令采样范围，变得保守，[-1,1]一直训练
-class Topsun250XJTUEnvCfgV19(Topsun250XJTUEnvCfgV17):
-    def __post_init__(self):
-        super().__post_init__()
-        self.commands.base_velocity = mdp.UniformVelTerrainCmdCfg(
-            asset_name="robot",
-            resampling_time_range=(5.0, 5.0),
-            rel_standing_envs=0.1,
-            rel_heading_envs=1.0,
-            heading_command=False, # note here, no heading command!
-            heading_control_stiffness=0.5,
-            debug_vis=True,
-            cycle_time=0.5,
-            rough_terrain_level=0,
-            use_phase_cmd=False,
-            ranges = mdp.UniformVelocityCommandCfg.Ranges(
-                lin_vel_x=(-0.5, 0.5), lin_vel_y=(-0.5, 0.5), ang_vel_z=(-1.0, 1.0), heading=(-1.57, 1.57)
-            ),
-            terrain_max_ranges={
-                "pyramid_stairs": mdp.UniformVelocityCommandCfg.Ranges( 
-                lin_vel_x=(-1.0, 1.0), lin_vel_y=(-1.0, 1.0), ang_vel_z=(-1.0, 1.0), heading=(-1.57, 1.57)
-            ),
-                "pyramid_stairs_inv": mdp.UniformVelocityCommandCfg.Ranges(
-                lin_vel_x=(-1.0, 1.0), lin_vel_y=(-1.0, 1.0), ang_vel_z=(-1.0, 1.0), heading=(-1.57, 1.57)
-            ),
-                "box": mdp.UniformVelocityCommandCfg.Ranges(
-                lin_vel_x=(-1.0, 1.0), lin_vel_y=(-1.0, 1.0), ang_vel_z=(-1.5, 1.5), heading=(-1.57, 1.57)
-            ),
-                "random_rough": mdp.UniformVelocityCommandCfg.Ranges(
-                lin_vel_x=(-1.5, 1.5), lin_vel_y=(-1.0, 1.0), ang_vel_z=(-1.5, 1.5), heading=(-1.57, 1.57)
-            ),
-                "flat": mdp.UniformVelocityCommandCfg.Ranges(
-                lin_vel_x=(-2.0, 2.0), lin_vel_y=(-1.0, 1.0), ang_vel_z=(-2.0, 2.0), heading=(-1.57, 1.57)
-            ),
-                "hf_pyramid_slope": mdp.UniformVelocityCommandCfg.Ranges(
-                lin_vel_x=(-1.5, 1.5), lin_vel_y=(-1.0, 1.0), ang_vel_z=(-1.5, 1.5), heading=(-1.57, 1.57)
-            ),
-                "hf_pyramid_slope_inv": mdp.UniformVelocityCommandCfg.Ranges(
-                lin_vel_x=(-1.5, 1.5), lin_vel_y=(-1.0, 1.0), ang_vel_z=(-1.5, 1.5), heading=(-1.57, 1.57)
-            ),
-                },
-            curriculum_schedule=[
-            {'iter': 10000, 'lin_vel_x': [-1.0, 1.0], 'lin_vel_y': [-1.0, 1.0], 'ang_vel_yaw': [-1.5, 1.5], 'heading': [-1.57, 1.57]},
-            ], # 根据iter倒序排布
-        )
+        self.rewards.hip_pos_penalty.weight = -0.05
+        self.rewards.base_height_l2.weight = -1.0
+        self.curriculum.base_height_l2 = CurrTerm(mdp.gradual_reward_weight_modification, params={
+            "term_name": "base_height_l2", "initial_weight": -1.0, "final_weight": -10.0, "start_it": 0, "end_it": 5000
+        })

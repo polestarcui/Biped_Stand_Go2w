@@ -91,44 +91,10 @@ class TopsunRoughMoECTSCatELURunnerCfg(TopsunRoughMoECTSRunnerCfg):
     def __post_init__(self):
         super().__post_init__()
         self.policy.activation = 'cat_elu'
-
-# Proper Adam optimizer variant from Loss of Plasticity paper 
-# https://github.com/shibhansh/loss-of-plasticity
-@configclass
-class TopsunRoughMoECTSCatELUNSRunnerCfg(TopsunRoughMoECTSCatELURunnerCfg):
-    def __post_init__(self):
-        super().__post_init__()
-        self.algorithm.betas = (0.99, 0.99)   
-
-
-# L2 variant from Loss of Plasticity paper 
-# https://github.com/shibhansh/loss-of-plasticity
-@configclass
-class TopsunRoughMoECTSCatELUL2RunnerCfg(TopsunRoughMoECTSCatELURunnerCfg):
-    def __post_init__(self):
-        super().__post_init__()
-        self.algorithm.betas = (0.99, 0.99)
-        self.algorithm.weight_decay = 1e-3
         
-        
-# continual backpropagation from Loss of Plasticity paper 
-# https://github.com/shibhansh/loss-of-plasticity
 @configclass
-class TopsunRoughMoECTSCatELUCBPRunnerCfg(TopsunRoughMoECTSCatELURunnerCfg):
+class TopsunRoughMoECTSCatELU2RunnerCfg(TopsunRoughMoECTSCatELURunnerCfg):
     def __post_init__(self):
         super().__post_init__()
-        self.algorithm.betas = (0.99, 0.99)
-        self.algorithm.weight_decay = 1e-4
-        # todo: add CBP specific configs if any
-        
-                
-@configclass
-class TopsunGPPORunnerCfg(TopsunRoughPPORunnerCfg):
-    def __post_init__(self):
-        super().__post_init__()
-
-        self.experiment_name = "ghw"
-
-@configclass
-class TopsunFlatMoECTSRunnerCfg(TopsunRoughMoECTSRunnerCfg):
-    experiment_name = "topsun_moe_cts_flat"
+        self.policy.teacher_encoder_hidden_dims = [512, 256]
+        self.policy.student_encoder_hidden_dims = [512, 256, 256]
