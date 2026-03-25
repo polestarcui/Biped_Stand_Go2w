@@ -26,7 +26,7 @@ gym.register(
     entry_point="robot_lab.tasks.manager_based.locomotion.velocity.envs.cj_robot_manager:ActionDelayCjRobotManager",
     disable_env_checker=True,
     kwargs={
-        "env_cfg_entry_point": f"{__name__}.rough_env_cfg:Topsun250XJTUEnvCfgV19",
+        "env_cfg_entry_point": f"{__name__}.rough_env_cfg:Topsun250XJTUEnvCfgV20",
         "rsl_rl_cfg_entry_point": f"{agents.__name__}.rsl_rl_ppo_cfg:TopsunRoughMoECTSCatELU2RunnerCfg",
     },
 )

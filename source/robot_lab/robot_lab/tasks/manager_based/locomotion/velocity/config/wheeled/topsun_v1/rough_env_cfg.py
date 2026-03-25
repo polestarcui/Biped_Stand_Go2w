@@ -578,7 +578,7 @@ class Topsun250RoughEnvCfg(ManagerBasedRLEnvCfg):
         
         # Physics material settings from subclass
         self.sim.physics_material = self.scene.terrain.physics_material
-        self.sim.physx.gpu_max_rigid_patch_count = 10 * 2**15
+        self.sim.physx.gpu_max_rigid_patch_count = 10 * 2**16
         self.sim.physx.gpu_collision_stack_size = int(128 * 1024 * 1024)  # 128 MB
         self.sim.physx.enable_external_forces_every_iteration = True
 
@@ -1318,3 +1318,22 @@ class Topsun250XJTUEnvCfgV19(Topsun250XJTUEnvCfgV17):
         self.curriculum.base_height_l2 = CurrTerm(mdp.gradual_reward_weight_modification, params={
             "term_name": "base_height_l2", "initial_weight": -1.0, "final_weight": -10.0, "start_it": 0, "end_it": 5000
         })
+
+# V19 + 和Go2对齐
+class Topsun250XJTUEnvCfgV20(Topsun250XJTUEnvCfgV19):
+    def __post_init__(self):
+        super().__post_init__()
+        self.rewards.dof_pos_limits = RewTerm(
+            func=mdp.dof_pos_limits,
+            weight=-2.0,
+            params={"asset_cfg": SceneEntityCfg("robot")},
+        )
+        self.rewards.feet_regulation = RewTerm(
+            func=mdp.feet_regulation,
+            weight=-0.05,
+            params={
+                "base_height_target": 0.5,
+                "asset_cfg": SceneEntityCfg("robot", body_names=FOOT_LINK_NAME),
+                "sensor_cfg": SceneEntityCfg("height_scanner"),
+            },
+        )
