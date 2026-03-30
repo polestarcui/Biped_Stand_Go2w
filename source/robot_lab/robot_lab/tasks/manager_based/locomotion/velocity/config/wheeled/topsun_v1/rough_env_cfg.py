@@ -3,6 +3,8 @@
 #
 # SPDX-License-Identifier: BSD-3-Clause
 
+# 2026.3.30：V17是最终被验证最好的设置
+
 import math
 from dataclasses import MISSING
 
@@ -1214,6 +1216,7 @@ class Topsun250XJTUEnvCfgV16(Topsun250XJTUEnvCfgV15):
         self.scene.env_spacing = 1.0 # copilot: 将env_spacing调小以增加训练效率，原来调大是为了补偿bad_orientation条件导致的过早终止，现在去掉该条件后就不需要过大的env_spacing了
         
 # V16 + 更改指令采样范围，变得保守，[-1,1]一直训练
+# 2026.3.30：V17是最终被验证最好的设置
 class Topsun250XJTUEnvCfgV17(Topsun250XJTUEnvCfgV16):
     def __post_init__(self):
         super().__post_init__()
@@ -1260,6 +1263,7 @@ class Topsun250XJTUEnvCfgV17(Topsun250XJTUEnvCfgV16):
         )
 
 # V16 + 和Go2对齐
+# 2026.3.30：V17是最终被验证最好的设置
 class Topsun250XJTUEnvCfgV18(Topsun250XJTUEnvCfgV16):
     def __post_init__(self):
         super().__post_init__()
