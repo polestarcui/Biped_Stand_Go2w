@@ -1329,3 +1329,45 @@ class Topsun250XJTUEnvCfgV18(Topsun250XJTUEnvCfgV16):
             ], # 根据iter倒序排布
         )
 
+
+# V17 + 使用go2的指令课程和采样逻辑
+class Topsun250XJTUEnvCfgV19(Topsun250XJTUEnvCfgV17):
+    def __post_init__(self):
+        super().__post_init__()
+        self.commands.base_velocity = mdp.Go2RLGymCommandCfg()
+        self.curriculum.command_curr = None
+        self.curriculum.ref_stand_envs = None
+        
+# V19 + 使用go2的奖励 这里注意还是2w+5w的指令课程，不太确定是否需要延长2w后的指令课程
+class Topsun250XJTUEnvCfgV20(Topsun250XJTUEnvCfgV19):
+    def __post_init__(self):
+        super().__post_init__()
+        self.rewards.hip_pos_penalty = None
+        self.rewards.hip_pos_penalty_l1 = RewTerm(
+            func=mdp.hip_pos_penalty_l1,
+            weight=-0.05,
+            params={
+                "command_name": "base_velocity",
+                "asset_cfg": SceneEntityCfg("robot", joint_names=".*_hip_joint"),
+                "stand_still_scale": 1.0,
+                "command_threshold": 0.1,
+            },
+        )
+        self.rewards.base_height_l2.weight = -1.0
+        self.curriculum.base_height_l2 = CurrTerm(mdp.gradual_reward_weight_modification, params={
+            "term_name": "base_height_l2", "initial_weight": -1.0, "final_weight": -10.0, "start_it": 0, "end_it": 5000
+        })
+        self.rewards.dof_pos_limits = RewTerm(
+            func=mdp.dof_pos_limits,
+            weight=-2.0,
+            params={"asset_cfg": SceneEntityCfg("robot")},
+        )
+        self.rewards.feet_regulation = RewTerm(
+            func=mdp.feet_regulation,
+            weight=-0.05,
+            params={
+                "base_height_target": 0.5,
+                "asset_cfg": SceneEntityCfg("robot", body_names=FOOT_LINK_NAME),
+                "sensor_cfg": SceneEntityCfg("height_scanner"),
+            },
+        )

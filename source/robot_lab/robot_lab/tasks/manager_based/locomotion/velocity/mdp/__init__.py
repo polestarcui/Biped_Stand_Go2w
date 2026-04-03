@@ -19,3 +19,4 @@ from .rewards import *  # noqa: F401, F403
 from .utils import *  # noqa: F401, F403
 from .log import *  # noqa: F401, F403
 from .terrains.terrain_gen import *  # noqa: F401, F403
+from .commands_go2_rl_gym import *  # noqa: F401, F403

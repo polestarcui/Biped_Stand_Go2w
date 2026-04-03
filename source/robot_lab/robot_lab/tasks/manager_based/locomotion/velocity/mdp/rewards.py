@@ -719,3 +719,26 @@ def joint_pos_penalty_with_terrain(
     reward = torch.where(terrain_roughness < 0.03, reward, torch.zeros_like(reward))
 
     return reward
+
+
+def hip_pos_penalty_l1(
+        env: ManagerBasedRLEnv,
+        command_name: str,
+        asset_cfg: SceneEntityCfg,
+        stand_still_scale: float,
+        command_threshold: float,
+) -> torch.Tensor:
+    """Penalize joint position error from default on the articulation."""
+    # extract the used quantities (to enable type-hinting)
+    asset: Articulation = env.scene[asset_cfg.name]
+    command = env.command_manager.get_command(command_name)[:, [1, 2]]
+    cmd_large = torch.any(torch.abs(command) > command_threshold, dim=1)
+    running_reward = torch.linalg.norm(
+        (asset.data.joint_pos[:, asset_cfg.joint_ids] - asset.data.default_joint_pos[:, asset_cfg.joint_ids]), dim=1, ord=1
+    )
+    reward = torch.where(
+        cmd_large,
+        running_reward,
+        stand_still_scale * running_reward
+    )
+    return reward
