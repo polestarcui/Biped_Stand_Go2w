@@ -46,6 +46,7 @@ ALL_JOINT_NAMES = LEG_JOINT_NAMES + WHEEL_JOINT_NAMES
 
 BASE_LINK_NAME = "base"
 FOOT_LINK_NAME = ".*_foot"
+BASE_HEIGHT_TARGET = 0.5
 
 ##
 # Scene definition
@@ -97,67 +98,21 @@ class TopsunSceneCfg(InteractiveSceneCfg):
         debug_vis=False,
         mesh_prim_paths=["/World/ground"],
     )
-    
-    height_scanner_base = RayCasterCfg(
+
+    height_scanner_small = RayCasterCfg(
         prim_path="{ENV_REGEX_NS}/Robot/base",
         offset=RayCasterCfg.OffsetCfg(pos=(0.0, 0.0, 20.0)),
         ray_alignment="yaw",
-        pattern_cfg=patterns.GridPatternCfg(resolution=0.05, size=(0.1, 0.1)),
+        pattern_cfg=patterns.GridPatternCfg(resolution=0.1, size=[0.4, 0.2]),
         debug_vis=False,
         mesh_prim_paths=["/World/ground"],
     )
-
-    height_scanner_base_up = RayCasterCfg(
-        prim_path="{ENV_REGEX_NS}/Robot/base",
-        offset=RayCasterCfg.OffsetCfg(
-            pos=(0.0, 0.0, 0.0),
-            rot=(0.0, 1.0, 0.0, 0.0),  # 绕 X 轴旋转 180°
-        ),
-        ray_alignment="yaw",
-        pattern_cfg=patterns.GridPatternCfg(resolution=0.05, size=(0.1, 0.1)),
-        debug_vis=False,
-        mesh_prim_paths=["/World/ground"],
-    )
-
+    
     contact_forces = ContactSensorCfg(
         prim_path="{ENV_REGEX_NS}/Robot/.*", 
         history_length=3, 
         track_air_time=True,
         update_period=0.005 # 将在 post_init 中被覆盖为 dt
-    )
-
-    # 足部扫描仪
-    foot_scanners_FL = RayCasterCfg(
-        prim_path="{ENV_REGEX_NS}/Robot/FL_foot",
-        offset=RayCasterCfg.OffsetCfg(pos=(0.0, 0.0, 0.1)),
-        ray_alignment="yaw",
-        pattern_cfg=patterns.GridPatternCfg(resolution=0.02, size=[0.06, 0.06]),
-        debug_vis=False,
-        mesh_prim_paths=["/World/ground"],
-    )
-    foot_scanners_FR = RayCasterCfg(
-        prim_path="{ENV_REGEX_NS}/Robot/FR_foot",
-        offset=RayCasterCfg.OffsetCfg(pos=(0.0, 0.0, 0.1)),
-        ray_alignment="yaw",
-        pattern_cfg=patterns.GridPatternCfg(resolution=0.02, size=[0.06, 0.06]),
-        debug_vis=False,
-        mesh_prim_paths=["/World/ground"],
-    )
-    foot_scanners_RL = RayCasterCfg(
-        prim_path="{ENV_REGEX_NS}/Robot/RL_foot",
-        offset=RayCasterCfg.OffsetCfg(pos=(0.0, 0.0, 0.1)),
-        ray_alignment="yaw",
-        pattern_cfg=patterns.GridPatternCfg(resolution=0.02, size=[0.06, 0.06]),
-        debug_vis=False,
-        mesh_prim_paths=["/World/ground"],
-    )
-    foot_scanners_RR = RayCasterCfg(
-        prim_path="{ENV_REGEX_NS}/Robot/RR_foot",
-        offset=RayCasterCfg.OffsetCfg(pos=(0.0, 0.0, 0.1)),
-        ray_alignment="yaw",
-        pattern_cfg=patterns.GridPatternCfg(resolution=0.02, size=[0.06, 0.06]),
-        debug_vis=False,
-        mesh_prim_paths=["/World/ground"],
     )
 
     # 灯光
@@ -459,7 +414,7 @@ class RewardsCfg:
         weight=-50.0, 
         params={
             "asset_cfg": SceneEntityCfg("robot", body_names=BASE_LINK_NAME),
-            "target_height": 0.5,
+            "target_height": BASE_HEIGHT_TARGET,
             "sensor_cfg": SceneEntityCfg("height_scanner"),
         }
     )
@@ -587,6 +542,8 @@ class Topsun250RoughEnvCfg(ManagerBasedRLEnvCfg):
         # Update sensor periods
         if self.scene.height_scanner is not None:
             self.scene.height_scanner.update_period = self.decimation * self.sim.dt
+        if self.scene.height_scanner_small is not None:
+            self.scene.height_scanner_small.update_period = self.decimation * self.sim.dt
         if self.scene.contact_forces is not None:
             self.scene.contact_forces.update_period = self.sim.dt
 
@@ -1264,6 +1221,7 @@ class Topsun250XJTUEnvCfgV17(Topsun250XJTUEnvCfgV16):
 
 # V16 + 和Go2对齐
 # 2026.3.30：V17是最终被验证最好的设置
+# deprecated
 class Topsun250XJTUEnvCfgV18(Topsun250XJTUEnvCfgV16):
     def __post_init__(self):
         super().__post_init__()
@@ -1281,7 +1239,7 @@ class Topsun250XJTUEnvCfgV18(Topsun250XJTUEnvCfgV16):
             func=mdp.feet_regulation,
             weight=-0.05,
             params={
-                "base_height_target": 0.5,
+                "base_height_target": BASE_HEIGHT_TARGET,
                 "asset_cfg": SceneEntityCfg("robot", body_names=FOOT_LINK_NAME),
                 "sensor_cfg": SceneEntityCfg("height_scanner"),
             },
@@ -1330,7 +1288,7 @@ class Topsun250XJTUEnvCfgV18(Topsun250XJTUEnvCfgV16):
         )
 
 
-# V17 + 使用go2的指令课程和采样逻辑
+# V17 + 使用go2的指令课程和采样逻辑 这里注意还是2w+5w的指令课程，不太确定是否需要延长2w后的指令课程
 class Topsun250XJTUEnvCfgV19(Topsun250XJTUEnvCfgV17):
     def __post_init__(self):
         super().__post_init__()
@@ -1338,22 +1296,22 @@ class Topsun250XJTUEnvCfgV19(Topsun250XJTUEnvCfgV17):
         self.curriculum.command_curr = None
         self.curriculum.ref_stand_envs = None
         
-# V19 + 使用go2的奖励 这里注意还是2w+5w的指令课程，不太确定是否需要延长2w后的指令课程
+# V19 + 使用go2的奖励 + 调整奖励以减轻切换RL策略时的抖动 这里注意还是2w+5w的指令课程，不太确定是否需要延长2w后的指令课程
 class Topsun250XJTUEnvCfgV20(Topsun250XJTUEnvCfgV19):
     def __post_init__(self):
         super().__post_init__()
-        self.rewards.hip_pos_penalty = None
-        self.rewards.hip_pos_penalty_l1 = RewTerm(
-            func=mdp.hip_pos_penalty_l1,
-            weight=-0.05,
+        self.rewards.dof_acc_l2.weight = -2.5e-7
+        self.rewards.joint_torques_l2.weight = -1e-4
+        self.rewards.flat_orientation_l2 = None
+        self.rewards.base_height_l2 = RewTerm(
+            func=mdp.base_height_l2,
+            weight=-1.0, 
             params={
-                "command_name": "base_velocity",
-                "asset_cfg": SceneEntityCfg("robot", joint_names=".*_hip_joint"),
-                "stand_still_scale": 1.0,
-                "command_threshold": 0.1,
-            },
+                "asset_cfg": SceneEntityCfg("robot", body_names=BASE_LINK_NAME),
+                "target_height": BASE_HEIGHT_TARGET,
+                "sensor_cfg": SceneEntityCfg("height_scanner_small"),
+            }
         )
-        self.rewards.base_height_l2.weight = -1.0
         self.curriculum.base_height_l2 = CurrTerm(mdp.gradual_reward_weight_modification, params={
             "term_name": "base_height_l2", "initial_weight": -1.0, "final_weight": -10.0, "start_it": 0, "end_it": 5000
         })
@@ -1366,8 +1324,45 @@ class Topsun250XJTUEnvCfgV20(Topsun250XJTUEnvCfgV19):
             func=mdp.feet_regulation,
             weight=-0.05,
             params={
-                "base_height_target": 0.5,
+                "base_height_target": BASE_HEIGHT_TARGET,
                 "asset_cfg": SceneEntityCfg("robot", body_names=FOOT_LINK_NAME),
-                "sensor_cfg": SceneEntityCfg("height_scanner"),
+                "sensor_cfg": SceneEntityCfg("height_scanner_small"),
+            },
+        )
+
+        
+        
+# V20 + 调整hip reward + base_height target 怀疑是base height太高了导致的切RL跳高
+class Topsun250XJTUEnvCfgV21(Topsun250XJTUEnvCfgV20):
+    def __post_init__(self):
+        super().__post_init__()
+                
+        self.rewards.hip_pos_penalty = None
+        self.rewards.hip_pos_penalty_l1 = RewTerm(
+            func=mdp.hip_pos_penalty_l1,
+            weight=-0.2,
+            params={
+                "command_name": "base_velocity",
+                "asset_cfg": SceneEntityCfg("robot", joint_names=".*_hip_joint"),
+                "stand_still_scale": 1.0,
+                "command_threshold": 0.1,
+            },
+        )
+        self.rewards.base_height_l2 = RewTerm(
+            func=mdp.base_height_l2,
+            weight=-1.0, 
+            params={
+                "asset_cfg": SceneEntityCfg("robot", body_names=BASE_LINK_NAME),
+                "target_height": 0.47,
+                "sensor_cfg": SceneEntityCfg("height_scanner_small"),
+            }
+        )
+        self.rewards.feet_regulation = RewTerm(
+            func=mdp.feet_regulation,
+            weight=-0.05,
+            params={
+                "base_height_target": 0.47,
+                "asset_cfg": SceneEntityCfg("robot", body_names=FOOT_LINK_NAME),
+                "sensor_cfg": SceneEntityCfg("height_scanner_small"),
             },
         )
