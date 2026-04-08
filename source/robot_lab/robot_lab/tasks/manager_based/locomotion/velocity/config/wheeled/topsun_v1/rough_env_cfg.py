@@ -103,7 +103,7 @@ class TopsunSceneCfg(InteractiveSceneCfg):
         prim_path="{ENV_REGEX_NS}/Robot/base",
         offset=RayCasterCfg.OffsetCfg(pos=(0.0, 0.0, 20.0)),
         ray_alignment="yaw",
-        pattern_cfg=patterns.GridPatternCfg(resolution=0.1, size=[0.4, 0.2]),
+        pattern_cfg=patterns.GridPatternCfg(resolution=0.1, size=[0.7, 0.4]), # for base height estimation, make this fit to your robot size
         debug_vis=False,
         mesh_prim_paths=["/World/ground"],
     )
@@ -1329,7 +1329,18 @@ class Topsun250XJTUEnvCfgV20(Topsun250XJTUEnvCfgV19):
                 "sensor_cfg": SceneEntityCfg("height_scanner_small"),
             },
         )
-
+        # just switch to joint_pos_penalty to get rid of log_manager, no influence
+        self.rewards.leg_pos_penalty = RewTerm(
+            func=mdp.joint_pos_penalty,
+            weight=-0.05,
+            params={
+                "command_name": "base_velocity",
+                "asset_cfg": SceneEntityCfg("robot", joint_names=".*_(thigh|calf)_joint"),
+                "stand_still_scale": 1.0,
+                "velocity_threshold": 0.1,
+                "command_threshold": 0.1,
+            },
+        )
         
         
 # V20 + 调整hip reward + base_height target 怀疑是base height太高了导致的切RL跳高
