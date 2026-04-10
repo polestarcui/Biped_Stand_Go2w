@@ -1301,7 +1301,6 @@ class Topsun250XJTUEnvCfgV20(Topsun250XJTUEnvCfgV19):
     def __post_init__(self):
         super().__post_init__()
         self.rewards.dof_acc_l2.weight = -2.5e-7
-        self.rewards.joint_torques_l2.weight = -1e-4
         self.rewards.flat_orientation_l2 = None
         self.rewards.base_height_l2 = RewTerm(
             func=mdp.base_height_l2,
