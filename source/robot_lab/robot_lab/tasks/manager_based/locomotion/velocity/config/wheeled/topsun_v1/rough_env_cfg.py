@@ -1288,7 +1288,7 @@ class Topsun250XJTUEnvCfgV18(Topsun250XJTUEnvCfgV16):
         )
 
 
-# V17 + 使用go2的指令课程和采样逻辑 这里注意还是2w+5w的指令课程，不太确定是否需要延长2w后的指令课程
+# V17 + 使用go2的指令课程和采样逻辑
 class Topsun250XJTUEnvCfgV19(Topsun250XJTUEnvCfgV17):
     def __post_init__(self):
         super().__post_init__()
@@ -1296,7 +1296,7 @@ class Topsun250XJTUEnvCfgV19(Topsun250XJTUEnvCfgV17):
         self.curriculum.command_curr = None
         self.curriculum.ref_stand_envs = None
         
-# V19 + 使用go2的奖励 + 调整奖励以减轻切换RL策略时的抖动 这里注意还是2w+5w的指令课程，不太确定是否需要延长2w后的指令课程
+# V19 + 使用go2的奖励 
 class Topsun250XJTUEnvCfgV20(Topsun250XJTUEnvCfgV19):
     def __post_init__(self):
         super().__post_init__()
@@ -1346,6 +1346,9 @@ class Topsun250XJTUEnvCfgV20(Topsun250XJTUEnvCfgV19):
 # 之前的实验发现了joint_torques_l2.weight = -1e-4 时会让topsun250在Mujoco上楼梯时撞到楼梯就立刻后退，而且lab训练时地形等级明显降低
 # 原因应该是topsun250的反曲关节+较重的轮足设计会让撞到楼梯时的关节力矩非常大
 # 所以撞到楼梯的惩罚会非常大，模型学到了非常保守的策略
+# 想了一下，之前topsun在第三段指令课程开始之后也会出现撞到楼梯就往后退的情况，这是同理。因为增大指令课程之后就会以更高的速度装上障碍物比如说楼梯。
+# 本质上，如果是盲狗，似乎就不应该给太大的力矩惩罚，不然无法保证其会在某些训练的情况下无法避免地造成大力矩，从而只能强行提前避免类似的情况（例如远离楼梯）。
+# 同样，也就可以排除指令课程的任何嫌疑了，锅都在力矩惩罚上。
 class Topsun250XJTUEnvCfgV21(Topsun250XJTUEnvCfgV20):
     def __post_init__(self):
         super().__post_init__()
