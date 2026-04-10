@@ -1341,38 +1341,37 @@ class Topsun250XJTUEnvCfgV20(Topsun250XJTUEnvCfgV19):
             },
         )
         
-        
-# V20 + 调整hip reward + base_height target 怀疑是base height太高了导致的切RL跳高
+# V20 + 进一步降低torque penalty和leg_pos_penalty权重 + 加上randomize_motor_zero_offset
+# **重要**
+# 之前的实验发现了joint_torques_l2.weight = -1e-4 时会让topsun250在Mujoco上楼梯时撞到楼梯就立刻后退，而且lab训练时地形等级明显降低
+# 原因应该是topsun250的反曲关节+较重的轮足设计会让撞到楼梯时的关节力矩非常大
+# 所以撞到楼梯的惩罚会非常大，模型学到了非常保守的策略
 class Topsun250XJTUEnvCfgV21(Topsun250XJTUEnvCfgV20):
     def __post_init__(self):
         super().__post_init__()
-                
-        self.rewards.hip_pos_penalty = None
-        self.rewards.hip_pos_penalty_l1 = RewTerm(
-            func=mdp.hip_pos_penalty_l1,
-            weight=-0.2,
+        self.rewards.leg_pos_penalty.weight = -0.02 # 再降低，目标仅仅为构造非对称性，让topsun的膝关节不反曲
+        self.rewards.joint_torques_l2.weight = -2e-6 # 增加
+        self.events.randomize_motor_zero_offset = EventTerm(
+            func=mdp.randomize_action_joint_pos_offset,
+            mode="reset",
             params={
-                "command_name": "base_velocity",
-                "asset_cfg": SceneEntityCfg("robot", joint_names=".*_hip_joint"),
-                "stand_still_scale": 1.0,
-                "command_threshold": 0.1,
+                "action_term_name": "joint_pos",
+                "offset_range": (-0.035, 0.035),
             },
         )
-        self.rewards.base_height_l2 = RewTerm(
-            func=mdp.base_height_l2,
-            weight=-1.0, 
-            params={
-                "asset_cfg": SceneEntityCfg("robot", body_names=BASE_LINK_NAME),
-                "target_height": 0.47,
-                "sensor_cfg": SceneEntityCfg("height_scanner_small"),
-            }
-        )
-        self.rewards.feet_regulation = RewTerm(
-            func=mdp.feet_regulation,
-            weight=-0.05,
-            params={
-                "base_height_target": 0.47,
-                "asset_cfg": SceneEntityCfg("robot", body_names=FOOT_LINK_NAME),
-                "sensor_cfg": SceneEntityCfg("height_scanner_small"),
-            },
-        )
+
+# V21 + 加大feet regulation权重
+class Topsun250XJTUEnvCfgV22(Topsun250XJTUEnvCfgV21):
+    def __post_init__(self):
+        super().__post_init__()
+        self.rewards.feet_regulation.weight = -0.5
+        
+# V22 + 调整base_height target， 怀疑是base height太高了导致的切RL跳高
+class Topsun250XJTUEnvCfgV23(Topsun250XJTUEnvCfgV22):
+    def __post_init__(self):
+        super().__post_init__()
+
+        self.rewards.base_height_l2.params["target_height"] = 0.47
+        
+        # 根据topsun实际reward值调整feet_regulation权重，和go2不同
+        self.rewards.feet_regulation.params["base_height_target"] = 0.47
