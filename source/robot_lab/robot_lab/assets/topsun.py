@@ -4,7 +4,8 @@ import isaaclab.sim as sim_utils
 from isaaclab.actuators import DCMotorCfg, ImplicitActuatorCfg, DelayedPDActuatorCfg
 from isaaclab.assets.articulation import ArticulationCfg
 
-TOPSUN_250_URDF_PATH = "source/robot_lab/data/Robots/topsun/URDF_250/urdf/URDF_250.urdf"
+#TOPSUN_250_URDF_PATH = "source/robot_lab/data/Robots/topsun/URDF_250/urdf/URDF_250.urdf"
+TOPSUN_250_URDF_PATH = "source/robot_lab/data/Robots/topsun/topsun_v260_description/URDF_260.urdf"
 
 TOPSUN_250_CFG = ArticulationCfg(
     spawn=sim_utils.UrdfFileCfg(
